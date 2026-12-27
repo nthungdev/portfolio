@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { PlotterHero } from '@/components/hero/plotter-hero'
 import { HighlightsStrip } from '@/components/highlights-strip'
 import { TimelineSection } from '@/components/timeline-section'
@@ -11,6 +12,11 @@ import skills from '@/content/skills'
 import timeline from '@/content/timeline'
 import tour from '@/content/tour'
 import { buildTour } from '@/lib/tour/build-tour'
+
+// Set here, not in the layout, so other pages do not inherit the home page's canonical URL.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default function Home() {
   const groups = buildTour({

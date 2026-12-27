@@ -8,6 +8,7 @@ import './globals.css'
 import SiteHeader from '@/components/site-header'
 import SiteFooter from '@/components/site-footer'
 import AnalyticsTrigger from '@/components/analytics-trigger'
+import { SITE_URL } from '@/constants/site'
 import { THEME_INIT_SCRIPT } from '@/lib/theme'
 
 const display = IBM_Plex_Sans_Condensed({
@@ -30,7 +31,7 @@ const mono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://hungnguyen.dev'),
+  metadataBase: new URL(SITE_URL),
   title: { default: 'Hung Nguyen · Lead Software Engineer', template: '%s · Hung Nguyen' },
   description:
     'Hung Nguyen builds web, mobile and AI products end to end. Lead Software Engineer at Venera AI.',
