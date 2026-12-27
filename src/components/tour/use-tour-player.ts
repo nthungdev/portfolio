@@ -30,7 +30,7 @@ export interface TourPlayer {
   manualPaused: boolean
   /** Half the frame width in px; the cube's faces sit this far from its centre. */
   half: number
-  cubeRef: RefObject<HTMLDivElement>
+  cubeRef: RefObject<HTMLDivElement | null>
   next: () => void
   prev: () => void
   turn: (dir: 1 | -1) => void
