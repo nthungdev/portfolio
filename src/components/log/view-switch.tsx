@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
+import { useSeenGroups } from "@/components/tour/tour-seen";
 import type { TourOpenDetail } from "@/constants/ids";
 import { TIMELINE_OPEN_EVENT, TOUR_OPEN_EVENT } from "@/constants/ids";
 import { FOCUS_RING } from "./lanes";
@@ -9,8 +10,6 @@ import { FOCUS_RING } from "./lanes";
 type View = "log" | "machine";
 
 const STORAGE_KEY = "timeline:view";
-const SEEN_KEY = "tour:seen-groups";
-const SEEN_EVENT = "tour:seen";
 const PHONE_QUERY = "(max-width: 767px)";
 const STORY_BUTTON_ID = "view-switch-story";
 
@@ -32,16 +31,6 @@ function readStored(): View | null {
   }
 }
 
-function hasSeenTour(): boolean {
-  try {
-    const raw = window.localStorage.getItem(SEEN_KEY);
-    const seen: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(seen) && seen.length > 0;
-  } catch {
-    return false;
-  }
-}
-
 interface ViewSwitchProps {
   log: ReactNode;
   machine: ReactNode;
@@ -50,7 +39,7 @@ interface ViewSwitchProps {
 export function ViewSwitch({ log, machine }: ViewSwitchProps) {
   const [view, setView] = useState<View>("log");
   const [phone, setPhone] = useState(false);
-  const [seen, setSeen] = useState(true);
+  const seen = useSeenGroups().size > 0;
 
   useEffect(() => {
     const query = window.matchMedia(PHONE_QUERY);
@@ -58,13 +47,6 @@ export function ViewSwitch({ log, machine }: ViewSwitchProps) {
     onChange();
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    const sync = () => setSeen(hasSeenTour());
-    sync();
-    window.addEventListener(SEEN_EVENT, sync);
-    return () => window.removeEventListener(SEEN_EVENT, sync);
   }, []);
 
   useEffect(() => {

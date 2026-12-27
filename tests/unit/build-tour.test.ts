@@ -267,6 +267,21 @@ describe("buildTour edge cases", () => {
     expect(groups.map((g) => g.id)).not.toContain("proud");
   });
 
+  it.each([
+    ["suffix", "10+", { value: 10, suffix: "%" }],
+    ["missing suffix", "10+", { value: 10 }],
+    ["prefix", "$10", { value: 10 }],
+  ])(
+    "keeps a highlight that differs from the quiz figure only by its %s",
+    (_, value, reveal) => {
+      const e = entry({ id: "q", story: { quiz: { ...quizBase, reveal } } });
+      const groups = small([e], {
+        highlights: [{ value, label: "x", source: "s" }],
+      });
+      expect(groups.find((g) => g.id === "proud")?.slides).toHaveLength(1);
+    },
+  );
+
   it("keeps a non-numeric highlight as a zero-value number slide", () => {
     const groups = small([entry({ id: "a" })], {
       highlights: [{ value: "Many", label: "things", source: "s" }],

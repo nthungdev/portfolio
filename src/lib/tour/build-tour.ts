@@ -193,6 +193,21 @@ export function parseHighlightValue(
     : null;
 }
 
+/**
+ * Identity of a figure for the quiz/highlight dedupe. The affixes count, so `10+` and `10%`
+ * differ; a leading `+` does not, so a quiz revealing `150%` still matches `+150%`.
+ */
+const figureKey = (f: {
+  prefix?: string;
+  value: number;
+  suffix?: string;
+}): string =>
+  JSON.stringify([
+    (f.prefix ?? "").replace("+", "").trim(),
+    f.value,
+    (f.suffix ?? "").trim(),
+  ]);
+
 const NEW_WINDOW_DAYS = 90;
 
 /** True when the group changed within the last 90 days of `now`. */
@@ -419,8 +434,10 @@ export function buildTour(input: TourInput): TourGroup[] {
   };
 
   // A highlight already revealed by a quiz is not repeated.
-  const quizValues = new Set(
-    visible.flatMap((e) => (e.story?.quiz ? [e.story.quiz.reveal.value] : [])),
+  const quizFigures = new Set(
+    visible.flatMap((e) =>
+      e.story?.quiz ? [figureKey(e.story.quiz.reveal)] : [],
+    ),
   );
   const proud: TourGroup = {
     id: "proud",
@@ -428,7 +445,7 @@ export function buildTour(input: TourInput): TourGroup[] {
     badge: "★",
     slides: input.highlights.flatMap((h, i): Slide[] => {
       const parsed = parseHighlightValue(h.value);
-      if (parsed && quizValues.has(parsed.value)) return [];
+      if (parsed && quizFigures.has(figureKey(parsed))) return [];
       const text = `${capitalize(h.label)}.`;
       if (h.reveal === "scratch") {
         return [

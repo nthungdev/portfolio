@@ -320,6 +320,21 @@ test.describe("tour on a phone", () => {
     await expect(story).toBeFocused();
   });
 
+  test("Story button stops pulsing when a group is watched in another tab", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/");
+    const pulse = page.locator("#view-switch-story .story-ring-pulse");
+    await expect(pulse).toHaveCount(1);
+    const other = await context.newPage();
+    await other.goto("/");
+    await other.evaluate(() =>
+      localStorage.setItem("tour:seen-groups", '["hi"]'),
+    );
+    await expect(pulse).toHaveCount(0);
+  });
+
   test("no horizontal overflow at 375px with the tour open", async ({
     page,
   }) => {
