@@ -167,7 +167,7 @@ const timeline: TimelineEntry[] = [
     lane: 'education',
     title: 'M.S. Computer Science',
     org: 'Binghamton University',
-    start: '2024-01',
+    start: '2023-08',
     end: '2024-12',
     diff: {
       add: [
