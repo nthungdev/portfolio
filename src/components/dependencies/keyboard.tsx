@@ -1,20 +1,20 @@
-import type { SkillLayer } from '@/content/skills'
+import type { SkillLayer } from "@/content/skills";
 
-const ZONE: Record<SkillLayer['id'], string> = {
-  mobile: 'var(--lane-com)',
-  web: 'var(--lane-work)',
-  backend: 'var(--lane-proj)',
-  infra: 'var(--lane-edu)',
-}
+const ZONE: Record<SkillLayer["id"], string> = {
+  mobile: "var(--lane-com)",
+  web: "var(--lane-work)",
+  backend: "var(--lane-proj)",
+  infra: "var(--lane-edu)",
+};
 
 export default function Keyboard({ layers }: { layers: SkillLayer[] }) {
-  const rows = [...layers].reverse()
+  const rows = [...layers].reverse();
   return (
     <ul className="grid gap-3 border border-bp-line bg-bp-surface p-4 sm:p-6">
       {rows.map((layer) => (
         <li
           key={layer.id}
-          style={{ '--zc': ZONE[layer.id] } as React.CSSProperties}
+          style={{ "--zc": ZONE[layer.id] } as React.CSSProperties}
           className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-3"
         >
           <h3 className="font-display text-[13px] font-bold uppercase tracking-[0.08em] text-[color:var(--zc)] sm:pt-2">
@@ -33,5 +33,5 @@ export default function Keyboard({ layers }: { layers: SkillLayer[] }) {
         </li>
       ))}
     </ul>
-  )
+  );
 }

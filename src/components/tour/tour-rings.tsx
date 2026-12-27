@@ -1,22 +1,22 @@
-'use client'
+"use client";
 
-import './tour.css'
-import { FOCUS_RING } from '@/components/log/lanes'
-import type { TourGroupId } from '@/lib/tour/build-tour'
-import { openTour, useSeenGroups } from './tour-seen'
+import "./tour.css";
+import { FOCUS_RING } from "@/components/log/lanes";
+import type { TourGroupId } from "@/lib/tour/build-tour";
+import { openTour, useSeenGroups } from "./tour-seen";
 
 export interface TourGroupSummary {
-  id: TourGroupId
-  name: string
-  badge: string
-  isNew: boolean
+  id: TourGroupId;
+  name: string;
+  badge: string;
+  isNew: boolean;
 }
 
-export const ringOriginId = (id: string) => `tour-ring-${id}`
+export const ringOriginId = (id: string) => `tour-ring-${id}`;
 
 export function TourRings({ groups }: { groups: TourGroupSummary[] }) {
-  const seen = useSeenGroups()
-  const watched = groups.filter((g) => seen.has(g.id)).length
+  const seen = useSeenGroups();
+  const watched = groups.filter((g) => seen.has(g.id)).length;
 
   return (
     <div className="mb-4 grid gap-2 rounded border border-bp-line bg-bp-surface p-3">
@@ -28,18 +28,22 @@ export function TourRings({ groups }: { groups: TourGroupSummary[] }) {
       </div>
       <ul className="tour-rings-row flex gap-3 overflow-x-auto p-1">
         {groups.map((group) => {
-          const isSeen = seen.has(group.id)
-          const isNew = group.isNew && !isSeen
+          const isSeen = seen.has(group.id);
+          const isNew = group.isNew && !isSeen;
           return (
             <li key={group.id} className="shrink-0">
               <button
                 type="button"
                 id={ringOriginId(group.id)}
                 onClick={() => openTour(group.id, ringOriginId(group.id))}
-                aria-label={`${group.name} story${isNew ? ', new' : ''}${isSeen ? ', watched' : ''}`}
+                aria-label={`${group.name} story${isNew ? ", new" : ""}${isSeen ? ", watched" : ""}`}
                 className={`relative grid justify-items-center gap-1 rounded font-mono text-[10.5px] text-bp-ink ${FOCUS_RING}`}
               >
-                <span className="tour-ring" data-seen={isSeen} aria-hidden="true">
+                <span
+                  className="tour-ring"
+                  data-seen={isSeen}
+                  aria-hidden="true"
+                >
                   <i>{group.badge}</i>
                 </span>
                 <span aria-hidden="true">{group.name}</span>
@@ -53,9 +57,9 @@ export function TourRings({ groups }: { groups: TourGroupSummary[] }) {
                 )}
               </button>
             </li>
-          )
+          );
         })}
       </ul>
     </div>
-  )
+  );
 }

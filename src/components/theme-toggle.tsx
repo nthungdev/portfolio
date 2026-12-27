@@ -85,7 +85,7 @@ export default function ThemeToggle() {
             type="button"
             aria-pressed={choice === option}
             onClick={() => choose(option)}
-            className="px-2.5 py-1 uppercase tracking-wide text-bp-muted transition-colors duration-150 aria-pressed:bg-bp-accent aria-pressed:text-bp-bg hover:text-bp-ink"
+            className="px-2.5 py-1 uppercase tracking-wide text-bp-muted transition-colors duration-150 hover:text-bp-ink aria-pressed:bg-bp-accent aria-pressed:text-bp-bg"
           >
             {option}
           </button>

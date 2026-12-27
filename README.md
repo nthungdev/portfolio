@@ -4,33 +4,36 @@ Modern developer portfolio built with **Next.js 15 (App Router)**, **React 19**,
 
 ## Tech Stack
 
-* **Framework:** Next.js 15 (App Router with Turbopack)
-* **Styling:** Tailwind CSS + custom glassmorphism
-* **Motion & Physics:** Framer Motion (layoutId spring pills, stagger reveals) + Lenis (inertia smooth scrolling)
-* **Email Service:** [Resend](https://resend.com)
-* **Hosting:** Firebase Hosting
+- **Framework:** Next.js 15 (App Router with Turbopack)
+- **Styling:** Tailwind CSS + custom glassmorphism
+- **Motion & Physics:** Framer Motion (layoutId spring pills, stagger reveals) + Lenis (inertia smooth scrolling)
+- **Email Service:** [Resend](https://resend.com)
+- **Hosting:** Firebase Hosting
 
 ---
 
 ## Getting Started
 
 1. **Install dependencies:**
+
    ```bash
    pnpm install
    ```
 
 2. **Configure environment variables:**
    Copy `.env.example` to `.env`:
+
    ```bash
    cp .env.example .env
    ```
 
    Fill in the required keys:
-   * `RESEND_API_KEY`: API key from your [Resend Dashboard](https://resend.com/api-keys)
-   * `CONTACT_RECEIVER_EMAIL`: Where you want to receive contact form messages (e.g. `your-email@gmail.com`)
-   * `CONTACT_SENDER_EMAIL`: Verified sender in Resend (default for testing: `Portfolio Contact <onboarding@resend.dev>`)
+   - `RESEND_API_KEY`: API key from your [Resend Dashboard](https://resend.com/api-keys)
+   - `CONTACT_RECEIVER_EMAIL`: Where you want to receive contact form messages (e.g. `your-email@gmail.com`)
+   - `CONTACT_SENDER_EMAIL`: Verified sender in Resend (default for testing: `Portfolio Contact <onboarding@resend.dev>`)
 
 3. **Run the local development server:**
+
    ```bash
    pnpm dev
    ```
@@ -42,6 +45,7 @@ Modern developer portfolio built with **Next.js 15 (App Router)**, **React 19**,
 ## Deployment with Firebase Hosting
 
 1. Ensure `.npmrc` contains:
+
    ```bash
    legacy-peer-deps=true
    ```
@@ -54,4 +58,4 @@ Modern developer portfolio built with **Next.js 15 (App Router)**, **React 19**,
    # or
    pnpm deploy
    ```
-   *The `firebase.json` configuration includes an automated `predeploy` hook that builds the Next.js production bundle (`npm run build`) before assets are uploaded.*
+   _The `firebase.json` configuration includes an automated `predeploy` hook that builds the Next.js production bundle (`npm run build`) before assets are uploaded._
