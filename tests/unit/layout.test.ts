@@ -23,9 +23,16 @@ const mk = (
   ...extra,
 })
 
+function must<T>(value: T | null | undefined, label = 'value'): T {
+  if (value == null) throw new Error(`Expected ${label} to be defined`)
+  return value
+}
+
 const lay = (entries: TimelineEntry[]) => layoutGraph(entries, { includeDrafts: true })
 const startOf = (entries: TimelineEntry[], id: string) =>
-  lay(entries).rows.find((r) => r.key === id)!
+  must(lay(entries).rows.find((r) => r.key === id), `row ${id}`)
+const branchOf = (entries: TimelineEntry[], id: string) =>
+  must(startOf(entries, id).branch, `branch ${id}`)
 const keys = (entries: TimelineEntry[]) => lay(entries).rows.map((r) => r.key)
 
 afterEach(() => vi.unstubAllEnvs())
@@ -80,7 +87,7 @@ describe('layoutGraph', () => {
   it('master runs through every row; only the oldest row ends it', () => {
     const { rows } = lay(timeline as TimelineEntry[])
     expect(rows.slice(0, -1).every((r) => r.masterBelow)).toBe(true)
-    expect(rows.at(-1)!.masterBelow).toBe(false)
+    expect(must(rows.at(-1), 'last row').masterBelow).toBe(false)
     expect(rows.every((r) => r.masterAbove)).toBe(true)
   })
 
@@ -95,7 +102,7 @@ describe('layoutGraph', () => {
       mk('b', '2021-01', '2022-06'),
       mk('c', '2021-03', '2022-01', 'education'),
     ]
-    const cols = ['a', 'b', 'c'].map((id) => startOf(entries, id).branch!.column)
+    const cols = ['a', 'b', 'c'].map((id) => branchOf(entries, id).column)
     expect(new Set(cols).size).toBe(3)
     expect(cols.every((c) => c >= 1)).toBe(true)
   })
@@ -107,8 +114,8 @@ describe('layoutGraph', () => {
       mk('p1', '2020-09', undefined, 'project'),
       mk('a', '2020-01', '2020-06'),
     ]
-    expect(startOf(entries, 'a').branch!.column).toBe(1)
-    expect(startOf(entries, 'b').branch!.column).toBe(1)
+    expect(branchOf(entries, 'a').column).toBe(1)
+    expect(branchOf(entries, 'b').column).toBe(1)
   })
 
   it('overlapping branches get different colours from the palette', () => {
@@ -117,7 +124,7 @@ describe('layoutGraph', () => {
       mk('b', '2021-01', '2022-06'),
       mk('c', '2021-03', '2022-01'),
     ]
-    const colors = ['a', 'b', 'c'].map((id) => startOf(entries, id).branch!.color)
+    const colors = ['a', 'b', 'c'].map((id) => branchOf(entries, id).color)
     expect(new Set(colors).size).toBe(3)
     expect(colors.every((c) => c >= 0 && c < BRANCH_COLORS)).toBe(true)
   })
@@ -136,7 +143,7 @@ describe('layoutGraph', () => {
     const starts = rows.filter((r) => r.kind === 'start')
     for (const a of starts)
       for (const b of starts) {
-        if (a === b || a.branch!.column !== b.branch!.column) continue
+        if (a === b || a.branch?.column !== b.branch?.column) continue
         const sa = spanOf(a.entry.id)
         const sb = spanOf(b.entry.id)
         expect(sa.to < sb.from || sb.to < sa.from).toBe(true)
@@ -175,7 +182,9 @@ describe('layoutGraph', () => {
 
   it('orders rows newest first by the month each event happened', () => {
     const { rows } = lay(timeline as TimelineEntry[])
-    const at = rows.map((r) => (r.kind === 'merge' ? r.entry.end! : r.entry.start))
+    const at = rows.map((r) =>
+      r.kind === 'merge' ? must(r.entry.end, `end for ${r.key}`) : r.entry.start,
+    )
     expect(at).toEqual([...at].sort((a, b) => b.localeCompare(a)))
   })
 

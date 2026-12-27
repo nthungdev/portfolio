@@ -10,8 +10,11 @@ const YM = /^\d{4}-(0[1-9]|1[0-2])$/
 
 function strings(v: unknown, out: string[] = []): string[] {
   if (typeof v === 'string') out.push(v)
-  else if (Array.isArray(v)) v.forEach((x) => strings(x, out))
-  else if (v && typeof v === 'object') Object.values(v).forEach((x) => strings(x, out))
+  else if (Array.isArray(v)) {
+    for (const x of v) strings(x, out)
+  } else if (v && typeof v === 'object') {
+    for (const x of Object.values(v)) strings(x, out)
+  }
   return out
 }
 
@@ -39,8 +42,9 @@ describe('timeline content', () => {
     const featured = timeline.filter((e) => e.featured)
     expect(featured.map((e) => e.id).sort()).toEqual(['daminh', 'discord', 'shuttler', 'vnb'])
     for (const e of featured) {
-      expect(e.featured!.images.length, e.id).toBeGreaterThan(0)
-      for (const img of e.featured!.images) {
+      const images = e.featured?.images ?? []
+      expect(images.length, e.id).toBeGreaterThan(0)
+      for (const img of images) {
         expect(img.width, e.id).toBeGreaterThan(0)
         expect(img.height, e.id).toBeGreaterThan(0)
         expect(img.alt, e.id).toBeTruthy()

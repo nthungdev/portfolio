@@ -78,7 +78,8 @@ test('reel: right-third taps step images on the same slide until the last', asyn
   const before = await position.textContent()
   const total = Number((await label.textContent())?.match(/\/(\d+)/)?.[1])
   expect(total).toBeGreaterThan(1)
-  const box = (await dialog.boundingBox())!
+  const box = await dialog.boundingBox()
+  if (!box) throw new Error('expected dialog bounding box')
   const tap = () => page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.45)
   for (let i = 2; i <= total; i++) {
     await tap()
@@ -101,6 +102,33 @@ test('flip: Enter toggles aria-pressed', async ({ page }) => {
   await expect(card).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Enter')
   await expect(card).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('tour keyboard shortcuts: Space pauses, Shift+Arrow turns groups, Tab stays inside dialog, close button exits', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const dialog = await openGroup(page, 'Hi')
+  await expect(dialog).toHaveAttribute('data-paused', 'false')
+  await page.keyboard.press('Space')
+  await expect(dialog).toHaveAttribute('data-paused', 'true')
+  await page.keyboard.press('Space')
+  await expect(dialog).toHaveAttribute('data-paused', 'false')
+
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(dialog.locator('.tour-grp')).toContainText('Now · 1 of')
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(dialog.locator('.tour-grp')).toContainText('Hi · 1 of')
+
+  // Tab wraps focus inside the dialog rather than escaping to the page.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    const inside = await dialog.evaluate((el) => el.contains(document.activeElement))
+    expect(inside).toBe(true)
+  }
+
+  await dialog.getByRole('button', { name: 'Close the tour' }).click()
+  await expect(dialog).toBeHidden()
 })
 
 test.describe('reduced motion', () => {

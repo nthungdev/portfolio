@@ -93,6 +93,65 @@ test('command palette opens with Ctrl/Cmd+K and Escape restores focus', async ({
   await expect(trigger).toBeFocused()
 })
 
+test('command palette keyboard navigation wraps, traps Tab, filters, and runs Enter', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.keyboard.press('ControlOrMeta+k')
+  const input = page.getByRole('combobox', { name: 'Search commands' })
+  const options = page.getByRole('option')
+  const count = await options.count()
+  expect(count).toBeGreaterThan(2)
+
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowDown')
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowUp')
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowUp')
+  await expect(options.last()).toHaveAttribute('aria-selected', 'true')
+
+  // Tab stays trapped on the search input.
+  await page.keyboard.press('Tab')
+  await expect(input).toBeFocused()
+
+  // Filtering resets selection and Enter runs the active command.
+  await input.fill('Switch theme')
+  await expect(options).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Command palette' }).getByRole('status')).toContainText(
+    /^Theme: /,
+  )
+})
+
+test('contact prefill event fills subject, selects matching label, focuses message, and ignores overly long subjects', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('contact:prefill', {
+        detail: { subject: 'Re: Project inquiry', label: 'project' },
+      }),
+    )
+  })
+  await expect(page.locator('input[name="subject"]')).toHaveValue('Re: Project inquiry')
+  await expect(page.locator('input[name="label"][value="project"]')).toBeChecked()
+  await expect(page.locator('textarea[name="message"]')).toBeFocused()
+
+  // Subjects over 120 chars are ignored.
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('contact:prefill', {
+        detail: { subject: 'x'.repeat(121), label: 'just saying hi' },
+      }),
+    )
+  })
+  await expect(page.locator('input[name="subject"]')).toHaveValue('Re: Project inquiry')
+  await expect(page.locator('input[name="label"][value="project"]')).toBeChecked()
+})
+
 test('/pr/vnb renders and /pr/nope is 404', async ({ page }) => {
   const ok = await page.goto('/pr/vnb')
   expect(ok?.status()).toBe(200)
@@ -176,9 +235,13 @@ test('Time Machine: button shows the region and ArrowUp changes the readout', as
   await expect(region).toBeVisible()
   const readout = region.locator('p[aria-live="polite"]')
   const before = await readout.textContent()
+  await expect(region.locator('article[data-i="0"]')).toHaveAttribute('data-front', '')
   await region.focus()
   await page.keyboard.press('ArrowUp')
   await expect(readout).not.toHaveText(before ?? '')
+  await expect(region.locator('article[data-i="1"]')).toHaveAttribute('data-front', '')
+  await page.keyboard.press('Home')
+  await expect(region.locator('article[data-i="0"]')).toHaveAttribute('data-front', '')
 })
 
 test.describe('tour on a phone', () => {
