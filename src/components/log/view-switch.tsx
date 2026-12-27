@@ -113,10 +113,9 @@ export function ViewSwitch({ log, machine }: ViewSwitchProps) {
 
   return (
     <div>
-      <div
-        role="group"
+      <fieldset
         aria-label="Timeline view"
-        className="mb-6 inline-flex rounded border border-bp-line p-0.5"
+        className="m-0 mb-6 inline-flex rounded border border-bp-line p-0.5"
       >
         {VIEWS.map(({ value, label }) => {
           const className = `${BUTTON} ${FOCUS_RING} ${
@@ -156,7 +155,7 @@ export function ViewSwitch({ log, machine }: ViewSwitchProps) {
             </button>
           )
         })}
-      </div>
+      </fieldset>
       <div hidden={shown !== 'log'}>{log}</div>
       {!phone && <div hidden={shown !== 'machine'}>{machine}</div>}
     </div>

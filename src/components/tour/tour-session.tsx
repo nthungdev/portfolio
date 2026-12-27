@@ -14,6 +14,7 @@ import IDS, {
 import about from '@/content/about'
 import type { TourGroup } from '@/lib/tour/build-tour'
 import { SlideView, slideAnnouncement, type SlideEnv, type Stepper } from './slides'
+import { type GestureAxis, resolveGestureAxis } from './tour-gesture'
 import { readHintSeen, useReducedMotion, writeHintSeen } from './tour-seen'
 import { useTourPlayer } from './use-tour-player'
 
@@ -79,13 +80,107 @@ function originKeyframes(
   }
 }
 
+function animateCloseTransition(
+  frame: HTMLElement,
+  move: HTMLElement,
+  scrim: HTMLElement,
+  origin: HTMLElement | null,
+  reduce: boolean,
+  fromDrag: boolean,
+  finish: () => void,
+): void {
+  const radius = getComputedStyle(frame).borderRadius || '0px'
+  const keys = reduce ? null : originKeyframes(frame, origin, radius)
+  scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: keys ? CLOSE_MS : 150, fill: 'forwards' })
+  if (!keys) {
+    frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }).onfinish = finish
+    return
+  }
+  move.animate(
+    [
+      { transform: fromDrag ? move.style.transform || 'none' : 'none', opacity: 1 },
+      { transform: 'scale(.6)', opacity: 0 },
+    ],
+    { duration: CLOSE_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
+  )
+  frame.animate(
+    [{ ...keys.to, opacity: 1 }, { opacity: 1, offset: 0.6 }, { ...keys.from, opacity: 0 }],
+    { duration: CLOSE_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
+  ).onfinish = finish
+}
+
+function trapDialogTab(event: KeyboardEvent, frame: HTMLElement | null): void {
+  if (!frame) return
+  const items = Array.from(frame.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.closest('[inert]'))
+  if (items.length === 0) return
+  const first = items[0]
+  const last = items[items.length - 1]
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || active === frame)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault()
+    first.focus()
+  } else if (!frame.contains(active)) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+interface TourKeyActions {
+  close: () => void
+  turn: (dir: 1 | -1) => void
+  step: (dir: 1 | -1) => void
+  togglePause: () => void
+  frame: HTMLElement | null
+}
+
+function handleTourKey(event: KeyboardEvent, actions: TourKeyActions): void {
+  const target = event.target as Element | null
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    actions.close()
+    return
+  }
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    // Arrow keys move the focused range input (emoji slider) instead of the tour.
+    if (target?.closest('input')) return
+    event.preventDefault()
+    const dir: 1 | -1 = event.key === 'ArrowRight' ? 1 : -1
+    if (event.shiftKey) actions.turn(dir)
+    else actions.step(dir)
+    return
+  }
+  if (event.key === ' ' && !target?.closest(INTERACTIVE)) {
+    event.preventDefault()
+    actions.togglePause()
+    return
+  }
+  if (event.key === 'Tab') trapDialogTab(event, actions.frame)
+}
+
+function applyVerticalDrag(move: HTMLElement, dy: number): void {
+  move.style.transform = `translateY(${dy}px) scale(${Math.max(0.75, 1 - dy / 1400)})`
+  move.style.opacity = String(Math.max(0.4, 1 - dy / 700))
+}
+
+function snapBackVerticalDrag(move: HTMLElement): void {
+  move.animate(
+    [{ transform: move.style.transform, opacity: move.style.opacity }, { transform: 'none', opacity: 1 }],
+    { duration: 260, easing: 'ease-out' },
+  )
+  move.style.transform = ''
+  move.style.opacity = ''
+}
+
 function ConfettiBurst({ onDone }: { onDone: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
+    if (!(canvas && ctx)) return
     canvas.width = canvas.clientWidth * 2
     canvas.height = canvas.clientHeight * 2
     const colors = ['#5ad1ff', '#b8a8ff', '#7ee0a8', '#ffb347', '#ff6bb5']
@@ -123,7 +218,7 @@ function ConfettiBurst({ onDone }: { onDone: () => void }) {
     return () => cancelAnimationFrame(frame)
   }, [onDone])
 
-  return <canvas ref={canvasRef} className="tour-confetti" aria-hidden="true" />
+  return <canvas ref={canvasRef} className="tour-confetti" aria-hidden="true" tabIndex={-1} />
 }
 
 interface FaceProps {
@@ -178,7 +273,7 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
   const gesture = useRef<{
     x: number
     y: number
-    axis: 'x' | 'y' | 'none' | null
+    axis: GestureAxis | null
     angle: number
     dy: number
     held: boolean
@@ -239,7 +334,7 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
     const frame = frameRef.current
     const move = moveRef.current
     const scrim = scrimRef.current
-    if (!frame || !move || !scrim) return
+    if (!(frame && move && scrim)) return
     frame.focus({ preventScroll: true })
     const radius = getComputedStyle(frame).borderRadius || '0px'
     const keys = reduce ? null : originKeyframes(frame, originRef.current, radius)
@@ -267,7 +362,10 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
   }, [opening])
 
   // A removed slide takes keyboard focus with it; keep it inside the dialog.
+  const lastSlideKey = useRef(slide.key)
   useEffect(() => {
+    if (lastSlideKey.current === slide.key) return
+    lastSlideKey.current = slide.key
     const frame = frameRef.current
     if (frame && !frame.contains(document.activeElement)) frame.focus({ preventScroll: true })
   }, [slide.key])
@@ -294,28 +392,11 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
       flushSync(onClosed)
       then?.()
     }
-    if (!frame || !move || !scrim) {
+    if (!(frame && move && scrim)) {
       finish()
       return
     }
-    const radius = getComputedStyle(frame).borderRadius || '0px'
-    const keys = reduce ? null : originKeyframes(frame, originRef.current, radius)
-    scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: keys ? CLOSE_MS : 150, fill: 'forwards' })
-    if (!keys) {
-      frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }).onfinish = finish
-    } else {
-      move.animate(
-        [
-          { transform: fromDrag ? move.style.transform || 'none' : 'none', opacity: 1 },
-          { transform: 'scale(.6)', opacity: 0 },
-        ],
-        { duration: CLOSE_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
-      )
-      frame.animate(
-        [{ ...keys.to, opacity: 1 }, { opacity: 1, offset: 0.6 }, { ...keys.from, opacity: 0 }],
-        { duration: CLOSE_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
-      ).onfinish = finish
-    }
+    animateCloseTransition(frame, move, scrim, originRef.current, reduce, fromDrag, finish)
     window.setTimeout(finish, CLOSE_MS + 200)
   }
 
@@ -386,46 +467,14 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
   }
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as Element | null
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        close()
-      } else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && target?.closest('input')) {
-        // Arrow keys move the focused range input (emoji slider) instead of the tour.
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        if (event.shiftKey) player.turn(1)
-        else step(1)
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        if (event.shiftKey) player.turn(-1)
-        else step(-1)
-      } else if (event.key === ' ' && !target?.closest(INTERACTIVE)) {
-        event.preventDefault()
-        player.togglePause()
-      } else if (event.key === 'Tab') {
-        const frame = frameRef.current
-        if (!frame) return
-        const items = Array.from(
-          frame.querySelectorAll<HTMLElement>(FOCUSABLE),
-        ).filter((el) => !el.closest('[inert]'))
-        if (items.length === 0) return
-        const first = items[0]
-        const last = items[items.length - 1]
-        const active = document.activeElement
-        if (event.shiftKey && (active === first || active === frame)) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && active === last) {
-          event.preventDefault()
-          first.focus()
-        } else if (!frame.contains(active)) {
-          event.preventDefault()
-          first.focus()
-        }
-      }
-    }
+    const onKey = (event: KeyboardEvent) =>
+      handleTourKey(event, {
+        close,
+        turn: player.turn,
+        step,
+        togglePause: player.togglePause,
+        frame: frameRef.current,
+      })
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
@@ -443,25 +492,30 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
     }, HOLD_MS)
   }
 
+  const lockGestureAxis = (dx: number, dy: number): GestureAxis | null => {
+    const axis = resolveGestureAxis(dx, dy)
+    if (!axis) return null
+    window.clearTimeout(holdTimer.current)
+    if (hintOn) setHintOn(false)
+    if (axis !== 'none') setDragging(true)
+    return axis
+  }
+
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const g = gesture.current
     const move = moveRef.current
-    if (!g || !move) return
+    if (!(g && move)) return
     const dx = event.clientX - g.x
     const dy = event.clientY - g.y
-    if (!g.axis && Math.hypot(dx, dy) > 8) {
-      g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : dy > 0 ? 'y' : 'none'
-      window.clearTimeout(holdTimer.current)
-      if (hintOn) setHintOn(false)
-      if (g.axis !== 'none') setDragging(true)
+    if (g.axis === null) {
+      g.axis = lockGestureAxis(dx, dy)
+      if (!g.axis) return
     }
     if (g.axis === 'x') {
-      const width = event.currentTarget.clientWidth
-      g.angle = player.dragCube((dx / width) * 90)
+      g.angle = player.dragCube((dx / event.currentTarget.clientWidth) * 90)
     } else if (g.axis === 'y') {
       g.dy = Math.max(0, dy)
-      move.style.transform = `translateY(${g.dy}px) scale(${Math.max(0.75, 1 - g.dy / 1400)})`
-      move.style.opacity = String(Math.max(0.4, 1 - g.dy / 700))
+      applyVerticalDrag(move, g.dy)
     }
   }
 
@@ -470,7 +524,7 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
     const move = moveRef.current
     gesture.current = null
     window.clearTimeout(holdTimer.current)
-    if (!g || !move) return
+    if (!(g && move)) return
     player.setHolding(false)
     setDragging(false)
     if (g.axis === 'x') {
@@ -478,16 +532,8 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
       return
     }
     if (g.axis === 'y') {
-      if (g.dy > CLOSE_DRAG_PX) {
-        close(undefined, true)
-      } else {
-        move.animate(
-          [{ transform: move.style.transform, opacity: move.style.opacity }, { transform: 'none', opacity: 1 }],
-          { duration: 260, easing: 'ease-out' },
-        )
-        move.style.transform = ''
-        move.style.opacity = ''
-      }
+      if (g.dy > CLOSE_DRAG_PX) close(undefined, true)
+      else snapBackVerticalDrag(move)
       return
     }
     if (g.held || g.axis === 'none') return
@@ -504,7 +550,7 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
   }
 
   const waitsForAnswer = BLOCKING.has(slide.kind) && !player.answered
-  const running = !reduce && !waitsForAnswer
+  const running = !(reduce || waitsForAnswer)
   const subject = slide.subject
 
   return (
@@ -696,9 +742,9 @@ export function TourSession({ groups, startIndex, originId, onClosed }: SessionP
             </span>
           ))}
           {bursts > 0 && <ConfettiBurst key={bursts} onDone={clearBurst} />}
-          <div className="tour-toast" data-on={toast !== ''} role="status">
+          <output className="tour-toast" data-on={toast !== ''}>
             {toast}
-          </div>
+          </output>
         </div>
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {group.name}. {slideAnnouncement(slide)}

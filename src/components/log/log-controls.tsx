@@ -55,15 +55,17 @@ export function LogControls({ children }: { children: ReactNode }) {
     // Trace one branch: mark its graph pieces and let CSS dim the rest.
     const focus = (id: string | undefined) => {
       if (body.dataset.graphFocus === id) return
-      body.querySelectorAll('[data-on]').forEach((el) => el.removeAttribute('data-on'))
+      for (const el of body.querySelectorAll('[data-on]')) {
+        el.removeAttribute('data-on')
+      }
       if (!id) {
         delete body.dataset.graphFocus
         return
       }
       body.dataset.graphFocus = id
-      body
-        .querySelectorAll(`[data-b="${CSS.escape(id)}"]`)
-        .forEach((el) => el.setAttribute('data-on', ''))
+      for (const el of body.querySelectorAll(`[data-b="${CSS.escape(id)}"]`)) {
+        el.setAttribute('data-on', '')
+      }
     }
     const onEnter = (event: Event) => {
       if (!(event.target instanceof Element)) return
@@ -120,7 +122,7 @@ export function LogControls({ children }: { children: ReactNode }) {
       data-off-education={flag('education')}
       data-off-project={flag('project')}
     >
-      <div role="group" aria-label="Show lanes" className="mb-4 flex flex-wrap gap-2">
+      <fieldset aria-label="Show lanes" className="m-0 mb-4 flex flex-wrap gap-2 border-0 p-0">
         {LANES.map((lane) => {
           const on = !off.has(lane)
           return (
@@ -147,7 +149,7 @@ export function LogControls({ children }: { children: ReactNode }) {
             </button>
           )
         })}
-      </div>
+      </fieldset>
       <div ref={bodyRef}>{children}</div>
     </div>
   )

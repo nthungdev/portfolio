@@ -75,10 +75,9 @@ export default function ThemeToggle() {
           )}
         </svg>
       </button>
-      <div
-        role="group"
+      <fieldset
         aria-label="Color theme"
-        className="hidden rounded border border-bp-line font-mono text-xs sm:inline-flex"
+        className="m-0 hidden rounded border border-bp-line p-0 font-mono text-xs sm:inline-flex"
       >
         {OPTIONS.map((option) => (
           <button
@@ -91,7 +90,7 @@ export default function ThemeToggle() {
             {option}
           </button>
         ))}
-      </div>
+      </fieldset>
     </>
   );
 }

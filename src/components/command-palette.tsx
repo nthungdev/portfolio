@@ -43,6 +43,11 @@ function cycleTheme(): ThemeChoice {
   return next
 }
 
+function nextWrappedIndex(active: number, delta: number, count: number): number {
+  if (count === 0) return 0
+  return (active + delta + count) % count
+}
+
 export default function CommandPalette({
   open,
   onOpenChange,
@@ -170,39 +175,49 @@ export default function CommandPalette({
   const active = Math.min(index, Math.max(filtered.length - 1, 0))
 
   function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onOpenChange(false)
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setIndex(filtered.length ? (active + 1) % filtered.length : 0)
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setIndex(filtered.length ? (active - 1 + filtered.length) % filtered.length : 0)
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      void filtered[active]?.run()
-    } else if (event.key === 'Tab') {
-      // Focus trap: the input is the only tab stop inside the dialog.
-      event.preventDefault()
-      inputRef.current?.focus()
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault()
+        onOpenChange(false)
+        break
+      case 'ArrowDown':
+        event.preventDefault()
+        setIndex(nextWrappedIndex(active, 1, filtered.length))
+        break
+      case 'ArrowUp':
+        event.preventDefault()
+        setIndex(nextWrappedIndex(active, -1, filtered.length))
+        break
+      case 'Enter':
+        event.preventDefault()
+        void filtered[active]?.run()
+        break
+      case 'Tab':
+        // Focus trap: the input is the only tab stop inside the dialog.
+        event.preventDefault()
+        inputRef.current?.focus()
+        break
+      default:
+        break
     }
   }
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[1000] flex items-start justify-center bg-black/60 px-4 pt-[15vh] backdrop-blur-[3px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onOpenChange(false)
-      }}
-    >
+    <div className="fixed inset-0 z-[1000] flex items-start justify-center bg-black/60 px-4 pt-[15vh] backdrop-blur-[3px]">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close command palette"
+        onMouseDown={() => onOpenChange(false)}
+        className="fixed inset-0 cursor-default bg-transparent"
+      />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
         onKeyDown={onKeyDown}
-        className="w-full max-w-lg overflow-hidden rounded border border-bp-line bg-bp-surface text-bp-ink shadow-2xl"
+        className="relative z-10 w-full max-w-lg overflow-hidden rounded border border-bp-line bg-bp-surface text-bp-ink shadow-2xl"
       >
         <input
           ref={inputRef}
@@ -228,30 +243,37 @@ export default function CommandPalette({
           data-form-type="other"
           className="w-full border-b border-bp-line bg-transparent px-4 py-3 font-mono text-sm placeholder:text-bp-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bp-accent"
         />
-        <ul id={listId} role="listbox" aria-label="Commands" className="bp-scroll-compact max-h-72 overflow-y-auto p-1">
+        <div id={listId} role="listbox" aria-label="Commands" className="bp-scroll-compact max-h-72 overflow-y-auto p-1">
           {filtered.map((command, i) => (
-            <li
+            <div
               key={command.id}
               id={`${listId}-${command.id}`}
               role="option"
+              tabIndex={-1}
               aria-selected={i === active}
               onMouseMove={() => setIndex(i)}
               onClick={() => void command.run()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  void command.run()
+                }
+              }}
               className="flex cursor-pointer items-center justify-between gap-4 rounded px-3 py-2 text-sm aria-selected:bg-bp-accent aria-selected:text-bp-bg"
             >
               <span>{command.label}</span>
               <span className="truncate font-mono text-xs opacity-75">{command.hint}</span>
-            </li>
+            </div>
           ))}
           {filtered.length === 0 && (
-            <li role="presentation" className="px-3 py-2 text-sm text-bp-muted">
+            <div role="presentation" className="px-3 py-2 text-sm text-bp-muted">
               No matching command
-            </li>
+            </div>
           )}
-        </ul>
+        </div>
         <div className="flex justify-between border-t border-bp-line px-4 py-2 font-mono text-xs text-bp-muted">
           <span>↑↓ navigate · Enter run · Esc close</span>
-          <span role="status">{notice}</span>
+          <output>{notice}</output>
         </div>
       </div>
     </div>,

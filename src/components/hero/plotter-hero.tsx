@@ -82,7 +82,7 @@ export function PlotterHero({ tourGroupIds }: { tourGroupIds: string[] }) {
       aria-label="Introduction"
       className="hero-fade relative overflow-hidden bg-bp-bg text-bp-ink"
     >
-      <script dangerouslySetInnerHTML={{ __html: PLOT_ONCE_SCRIPT }} />
+      <script>{PLOT_ONCE_SCRIPT}</script>
       <PlotterStage data={buildScrubData()} titleBlock={<TitleBlock rev={rev} />}>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           <div className="relative">

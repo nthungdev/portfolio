@@ -43,6 +43,26 @@ function FieldError({ id, messages }: { id: string; messages?: string[] }) {
   )
 }
 
+function selectLabelRadio(form: HTMLFormElement, label: string | undefined): void {
+  const match = CONTACT_LABELS.find((l) => l === label)
+  if (!match) return
+  for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="label"]')) {
+    radio.checked = radio.value === match
+  }
+}
+
+function applyContactPrefill(
+  form: HTMLFormElement | null,
+  detail: Partial<ContactPrefillDetail> | undefined,
+): void {
+  if (!form || typeof detail?.subject !== 'string' || detail.subject.length > 120) return
+  const subject = form.elements.namedItem('subject')
+  if (subject instanceof HTMLInputElement) subject.value = detail.subject
+  selectLabelRadio(form, detail.label)
+  const message = form.elements.namedItem('message')
+  if (message instanceof HTMLTextAreaElement) message.focus()
+}
+
 export default function IssueForm() {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
@@ -63,19 +83,8 @@ export default function IssueForm() {
 
   useEffect(() => {
     const onPrefill = (event: Event) => {
-      const form = formRef.current
       const detail = (event as CustomEvent<Partial<ContactPrefillDetail> | undefined>).detail
-      if (!form || typeof detail?.subject !== 'string' || detail.subject.length > 120) return
-      const subject = form.elements.namedItem('subject')
-      if (subject instanceof HTMLInputElement) subject.value = detail.subject
-      const label = CONTACT_LABELS.find((l) => l === detail.label)
-      if (label) {
-        for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="label"]')) {
-          radio.checked = radio.value === label
-        }
-      }
-      const message = form.elements.namedItem('message')
-      if (message instanceof HTMLTextAreaElement) message.focus()
+      applyContactPrefill(formRef.current, detail)
     }
     window.addEventListener(CONTACT_PREFILL_EVENT, onPrefill)
     return () => window.removeEventListener(CONTACT_PREFILL_EVENT, onPrefill)
@@ -208,12 +217,12 @@ export default function IssueForm() {
           {isPending ? 'Sending…' : 'Submit new issue'}
         </button>
 
-        <div role="status" aria-live="polite" className="text-sm">
+        <output aria-live="polite" className="text-sm">
           {isPending && <span className="text-bp-muted">Sending your message…</span>}
           {!isPending && state.success && (
             <span className="text-bp-add">Sent. Thanks, I will reply by email.</span>
           )}
-        </div>
+        </output>
       </div>
 
       {!isPending && state.submitError && (

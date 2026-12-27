@@ -47,12 +47,17 @@ const quizBase = {
 // No terminal copy, so Now only holds what the entries produce.
 const bareCopy = { ...tourCopy, terminal: undefined }
 
+function must<T>(value: T | null | undefined, label = 'value'): T {
+  if (value == null) throw new Error(`Expected ${label} to be defined`)
+  return value
+}
+
 const small = (entries: TimelineEntry[], extra: Partial<TourInput> = {}) =>
   buildTour({ ...input, timeline: entries, highlights: [], skills: [], copy: bareCopy, ...extra })
 
 describe('buildTour with real content', () => {
   const groups = buildTour(input)
-  const byId = (id: string) => groups.find((g) => g.id === id)!
+  const byId = (id: string) => must(groups.find((g) => g.id === id), `group ${id}`)
 
   it('orders groups and has unique slide keys per group', () => {
     expect(groups.map((g) => g.id)).toEqual(['hi', 'now', 'proud', 'built', 'career', 'toolbox', 'say-hi'])
@@ -65,11 +70,11 @@ describe('buildTour with real content', () => {
   it('Career opens with the quiz, then 14 roles newest first, then the flip card', () => {
     const { slides } = byId('career')
     expect(slides[0].kind).toBe('quiz')
-    expect(slides.at(-1)!.kind).toBe('flip')
+    expect(must(slides.at(-1), 'last career slide').kind).toBe('flip')
     const roles = slides.slice(1, -1)
     expect(roles).toHaveLength(14)
     expect(roles.every((s) => s.kind === 'role')).toBe(true)
-    const starts = roles.map((s) => timeline.find((e) => s.key.endsWith(`-role-${e.id}`))!.start)
+    const starts = roles.map((s) => must(timeline.find((e) => s.key.endsWith(`-role-${e.id}`)), s.key).start)
     expect([...starts].sort().reverse()).toEqual(starts)
   })
 
@@ -84,7 +89,7 @@ describe('buildTour with real content', () => {
     const { slides } = byId('now')
     const roles = slides.filter((s) => s.kind === 'role')
     expect(roles.length).toBeGreaterThan(0)
-    const entries = roles.map((s) => timeline.find((e) => s.key.endsWith(`-role-${e.id}`))!)
+    const entries = roles.map((s) => must(timeline.find((e) => s.key.endsWith(`-role-${e.id}`)), s.key))
     expect(entries.every((e) => e.end === null && e.tag !== 'lab')).toBe(true)
     expect(slides.slice(roles.length).map((s) => s.kind)).toEqual(['slider', 'terminal'])
   })
@@ -92,7 +97,7 @@ describe('buildTour with real content', () => {
   it('Built is reel, video projects, then swipe', () => {
     const { slides } = byId('built')
     expect(slides[0].kind).toBe('reel')
-    expect(slides.at(-1)!.kind).toBe('swipe')
+    expect(must(slides.at(-1), 'last built slide').kind).toBe('swipe')
     const middle = slides.slice(1, -1)
     expect(middle.length).toBeGreaterThan(0)
     expect(middle.every((s) => s.kind === 'project' && !!s.video)).toBe(true)
@@ -121,7 +126,7 @@ describe('buildTour logId rules', () => {
     for (const s of slides) {
       if (s.kind === 'project') expect(s.logId, s.key).toBeTruthy()
       if (s.kind === 'role' && !s.key.endsWith('role-homelab')) {
-        const e = timeline.find((x) => s.key.endsWith(`-role-${x.id}`))!
+        const e = must(timeline.find((x) => s.key.endsWith(`-role-${x.id}`)), s.key)
         expect(s.logId, s.key).toBe(e.tag === 'lab' ? undefined : e.id)
       }
     }
@@ -137,9 +142,9 @@ describe('buildTour logId rules', () => {
 describe('buildTour edge cases', () => {
   it('excludes drafts when includeDrafts is false and keeps them when true', () => {
     const entries = [entry({ id: 'a', end: null }), entry({ id: 'b', draft: true, start: '2022-01', end: null })]
-    const off = small(entries).find((g) => g.id === 'now')!
+    const off = must(small(entries).find((g) => g.id === 'now'), 'now group')
     expect(off.slides.map((s) => s.key.replace(/^[\w]+-role-/, 'role-'))).toEqual(['role-a'])
-    const on = small(entries, { includeDrafts: true }).find((g) => g.id === 'now')!
+    const on = must(small(entries, { includeDrafts: true }).find((g) => g.id === 'now'), 'now group')
     expect(on.slides.map((s) => s.key.replace(/^[\w]+-role-/, 'role-'))).toEqual(['role-b', 'role-a'])
   })
 
@@ -150,9 +155,9 @@ describe('buildTour edge cases', () => {
     const prev = process.env.NODE_ENV
     try {
       ;(process.env as Record<string, string>).NODE_ENV = 'production'
-      expect(run().find((g) => g.id === 'now')!.slides).toHaveLength(1)
+      expect(must(run().find((g) => g.id === 'now'), 'now group').slides).toHaveLength(1)
       ;(process.env as Record<string, string>).NODE_ENV = 'development'
-      expect(run().find((g) => g.id === 'now')!.slides).toHaveLength(2)
+      expect(must(run().find((g) => g.id === 'now'), 'now group').slides).toHaveLength(2)
     } finally {
       ;(process.env as Record<string, string>).NODE_ENV = prev ?? 'test'
     }
@@ -174,18 +179,26 @@ describe('buildTour edge cases', () => {
 
   it('keeps a non-numeric highlight as a zero-value number slide', () => {
     const groups = small([entry({ id: 'a' })], { highlights: [{ value: 'Many', label: 'things', source: 's' }] })
-    const s = groups.find((g) => g.id === 'proud')!.slides[0]
+    const s = must(groups.find((g) => g.id === 'proud'), 'proud group').slides[0]
     expect(s).toMatchObject({ kind: 'number', value: 0, prefix: 'Many', suffix: '' })
   })
 
   it('project-lane entries are excluded from Career', () => {
     const groups = small([entry({ id: 'p', lane: 'project' }), entry({ id: 'w' })])
-    expect(groups.find((g) => g.id === 'career')!.slides.map((s) => s.key.replace(/^[\w]+-role-/, 'role-'))).toEqual(['role-w'])
+    expect(
+      must(groups.find((g) => g.id === 'career'), 'career group').slides.map((s) =>
+        s.key.replace(/^[\w]+-role-/, 'role-'),
+      ),
+    ).toEqual(['role-w'])
   })
 
   it('ongoing entries only appear in Now when end is null', () => {
     const groups = small([entry({ id: 'x', end: undefined }), entry({ id: 'y', end: null })])
-    expect(groups.find((g) => g.id === 'now')!.slides.map((s) => s.key.replace(/^[\w]+-role-/, 'role-'))).toEqual(['role-y'])
+    expect(
+      must(groups.find((g) => g.id === 'now'), 'now group').slides.map((s) =>
+        s.key.replace(/^[\w]+-role-/, 'role-'),
+      ),
+    ).toEqual(['role-y'])
   })
 })
 
@@ -261,7 +274,8 @@ const terminalCopy = {
     { cmd: 'whoami', out: 'me' },
   ],
 }
-const groupOf = (groups: ReturnType<typeof buildTour>, id: string) => groups.find((g) => g.id === id)
+const groupOf = (groups: ReturnType<typeof buildTour>, id: string) =>
+  must(groups.find((g) => g.id === id), `group ${id}`)
 
 describe('scratch slides', () => {
   const hl = [
@@ -271,7 +285,7 @@ describe('scratch slides', () => {
   ]
 
   it('only highlights marked scratch become scratch slides; the rest stay number', () => {
-    const slides = groupOf(small([entry({ id: 'a' })], { highlights: hl }), 'proud')!.slides
+    const slides = groupOf(small([entry({ id: 'a' })], { highlights: hl }), 'proud').slides
     expect(slides.map((s) => s.kind)).toEqual(['scratch', 'number', 'number'])
     expect(slides[0]).toMatchObject({
       kind: 'scratch',
@@ -284,12 +298,12 @@ describe('scratch slides', () => {
 
   it('a quiz-revealed highlight is still skipped even when marked scratch', () => {
     const e = entry({ id: 'q', story: { quiz: { ...quizBase, reveal: { value: 150, suffix: '%' } } } })
-    const slides = groupOf(small([e], { highlights: hl }), 'proud')!.slides
+    const slides = groupOf(small([e], { highlights: hl }), 'proud').slides
     expect(slides.map((s) => s.kind)).toEqual(['number', 'number'])
   })
 
   it('real content: +150% is the scratch card and comes first in Proud of', () => {
-    const slides = groupOf(buildTour(input), 'proud')!.slides
+    const slides = groupOf(buildTour(input), 'proud').slides
     expect(slides.map((s) => s.kind)).toEqual(['scratch', 'number', 'number'])
     expect(slides[0].kind === 'scratch' && slides[0].value).toBe('+150%')
   })
@@ -301,7 +315,7 @@ describe('Now: slider and terminal', () => {
   const labPlain = entry({ id: 'hl', tag: 'lab', start: '2026-10', end: null })
 
   it('orders ongoing roles, then the slider, then the terminal, dropping lab role slides', () => {
-    const slides = groupOf(small([labPlain, work, labSlider], { copy: { ...tourCopy, terminal: terminalCopy } }), 'now')!
+    const slides = groupOf(small([labPlain, work, labSlider], { copy: { ...tourCopy, terminal: terminalCopy } }), 'now')
       .slides
     expect(slides.map((s) => s.key)).toEqual(['now-role-job', 'now-slider-llm', 'now-terminal'])
     expect(slides[1]).toMatchObject({ kind: 'slider', ...sliderStory, tone: 'work' })
@@ -309,30 +323,33 @@ describe('Now: slider and terminal', () => {
   })
 
   it('without terminal copy, lab role slides come back but the slider entry has no role slide', () => {
-    const slides = groupOf(small([labPlain, work, labSlider]), 'now')!.slides
+    const slides = groupOf(small([labPlain, work, labSlider]), 'now').slides
     expect(slides.map((s) => s.key)).toEqual(['now-role-job', 'now-slider-llm', 'now-role-hl'])
     expect(slides[2]).toMatchObject({ kind: 'role', label: 'Tinkering' })
   })
 
   it('empty terminal lines behave like missing terminal copy', () => {
     const copy = { ...tourCopy, terminal: { prompt: '$', lines: [] } }
-    const slides = groupOf(small([labPlain, work], { copy }), 'now')!.slides
+    const slides = groupOf(small([labPlain, work], { copy }), 'now').slides
     expect(slides.map((s) => s.key)).toEqual(['now-role-job', 'now-role-hl'])
   })
 
   it('a drafted slider entry is excluded in production', () => {
     const draft = { ...labSlider, draft: true }
-    const slides = groupOf(small([work, draft]), 'now')!.slides
+    const slides = groupOf(small([work, draft]), 'now').slides
     expect(slides.map((s) => s.kind)).toEqual(['role'])
   })
 
   it('terminal duration covers typing plus reading time and stays within 3000-14000ms', () => {
-    const slides = groupOf(small([work], { copy: { ...tourCopy, terminal: terminalCopy } }), 'now')!.slides
-    const term = slides.find((s) => s.kind === 'terminal')!
+    const slides = groupOf(small([work], { copy: { ...tourCopy, terminal: terminalCopy } }), 'now').slides
+    const term = must(slides.find((s) => s.kind === 'terminal'), 'terminal slide')
     const typing = terminalDelays(terminalCopy.lines).reduce((a, b) => a + b, 0)
     expect(term.durationMs).toBe(Math.max(3000, typing + 3500))
     const long = { prompt: '$', lines: Array.from({ length: 30 }, () => ({ cmd: 'x'.repeat(40), out: 'y' })) }
-    const capped = groupOf(small([work], { copy: { ...tourCopy, terminal: long } }), 'now')!.slides.at(-1)!
+    const capped = must(
+      groupOf(small([work], { copy: { ...tourCopy, terminal: long } }), 'now').slides.at(-1),
+      'capped terminal slide',
+    )
     expect(capped.durationMs).toBe(14000)
   })
 })
@@ -353,7 +370,7 @@ describe('Built: reel and swipe', () => {
   ]
 
   it('reel and swipe use visible featured entries newest first and exclude drafts', () => {
-    const slides = groupOf(small(entries), 'built')!.slides
+    const slides = groupOf(small(entries), 'built').slides
     expect(slides.map((s) => s.kind)).toEqual(['reel', 'project', 'swipe'])
     const reel = slides[0]
     const swipe = slides[2]
@@ -364,17 +381,17 @@ describe('Built: reel and swipe', () => {
   })
 
   it('includes drafts in the reel when includeDrafts is true', () => {
-    const reel = groupOf(small(entries, { includeDrafts: true }), 'built')!.slides[0]
+    const reel = groupOf(small(entries, { includeDrafts: true }), 'built').slides[0]
     expect(reel.kind === 'reel' && reel.items.map((i) => i.id)).toEqual(['secret', 'new', 'mid', 'old'])
   })
 
   it('keeps only video entries as project slides', () => {
-    const projects = groupOf(small(entries), 'built')!.slides.filter((s) => s.kind === 'project')
+    const projects = groupOf(small(entries), 'built').slides.filter((s) => s.kind === 'project')
     expect(projects.map((s) => s.key)).toEqual(['project-vid'])
   })
 
   it('reel duration is images x 3200ms', () => {
-    const reel = groupOf(small(entries), 'built')!.slides[0]
+    const reel = groupOf(small(entries), 'built').slides[0]
     if (reel.kind !== 'reel') throw new Error('expected reel')
     expect(reel.stepMs).toBe(3200)
     expect(reel.durationMs).toBe(3 * 3200)
@@ -382,22 +399,22 @@ describe('Built: reel and swipe', () => {
 
   it('uses the story hook as card text when present', () => {
     const e = featuredEntry('h', '2020-01', { story: { hook: 'Hooky.' } })
-    const reel = groupOf(small([e]), 'built')!.slides[0]
+    const reel = groupOf(small([e]), 'built').slides[0]
     expect(reel.kind === 'reel' && reel.items[0].text).toBe('Hooky.')
   })
 
   it('no featured images: no reel or swipe; video-only Built still renders', () => {
-    const slides = groupOf(small([entries[5]]), 'built')!.slides
+    const slides = groupOf(small([entries[5]]), 'built').slides
     expect(slides.map((s) => s.kind)).toEqual(['project'])
   })
 
   it('real content: reel has 4 images and excludes drafts', () => {
-    const reel = groupOf(buildTour(input), 'built')!.slides[0]
+    const reel = groupOf(buildTour(input), 'built').slides[0]
     if (reel.kind !== 'reel') throw new Error('expected reel')
     const ids = reel.items.map((i) => i.id)
     expect(ids).toHaveLength(4)
-    for (const id of ids) expect(timeline.find((e) => e.id === id)!.draft).toBeFalsy()
-    const starts = ids.map((id) => timeline.find((e) => e.id === id)!.start)
+    for (const id of ids) expect(must(timeline.find((e) => e.id === id), id).draft).toBeFalsy()
+    const starts = ids.map((id) => must(timeline.find((e) => e.id === id), id).start)
     expect([...starts].sort().reverse()).toEqual(starts)
     expect(reel.durationMs).toBe(4 * 3200)
   })
@@ -411,14 +428,14 @@ describe('Career flip card', () => {
     entry({ id: 'side', start: '2026-01', end: null }),
   ]
   const flipOf = (groups: ReturnType<typeof buildTour>) => {
-    const s = groupOf(groups, 'career')!.slides.at(-1)!
+    const s = must(groupOf(groups, 'career').slides.at(-1), 'flip slide')
     if (s.kind !== 'flip') throw new Error(`expected flip, got ${s.kind}`)
     return s
   }
 
   it('defaults to the oldest dated entry and the head ongoing work entry', () => {
     const flip = flipOf(small(entries))
-    expect(flip.then).toEqual({ year: '2015', text: 'Intern · Acme' })
+    expect(flip.before).toEqual({ year: '2015', text: 'Intern · Acme' })
     expect(flip.now).toEqual({ year: '2025', text: 'Lead · Venera' })
     expect(flip).toMatchObject({ key: 'career-flip', hint: tourCopy.thenNow.hint })
   })
@@ -431,7 +448,7 @@ describe('Career flip card', () => {
   it('honours thenId/nowId and text overrides', () => {
     const copy = { ...tourCopy, thenNow: { hint: 'h', thenId: 'mid', nowId: 'side', nowText: 'Custom now' } }
     const flip = flipOf(small(entries, { copy: { ...copy, terminal: undefined } }))
-    expect(flip.then).toEqual({ year: '2019', text: 'T mid · O mid' })
+    expect(flip.before).toEqual({ year: '2019', text: 'T mid · O mid' })
     expect(flip.now).toEqual({ year: '2026', text: 'Custom now' })
   })
 
@@ -439,18 +456,18 @@ describe('Career flip card', () => {
     const withDraft = [...entries, entry({ id: 'hidden', start: '2010-01', draft: true })]
     const copy = { ...tourCopy, terminal: undefined, thenNow: { hint: 'h', thenId: 'nope', nowId: 'hidden' } }
     const flip = flipOf(small(withDraft, { copy }))
-    expect(flip.then.text).toBe('Intern · Acme')
+    expect(flip.before.text).toBe('Intern · Acme')
     expect(flip.now.text).toBe('Lead · Venera')
   })
 
   it('is omitted when then and now resolve to the same entry', () => {
     const groups = small([entry({ id: 'only', end: null })])
-    expect(groupOf(groups, 'career')!.slides.map((s) => s.kind)).toEqual(['role'])
+    expect(groupOf(groups, 'career').slides.map((s) => s.kind)).toEqual(['role'])
   })
 
   it('is omitted when there is no ongoing work entry', () => {
     const groups = small([entry({ id: 'a' }), entry({ id: 'b', start: '2018-01' })])
-    expect(groupOf(groups, 'career')!.slides.every((s) => s.kind === 'role')).toBe(true)
+    expect(groupOf(groups, 'career').slides.every((s) => s.kind === 'role')).toBe(true)
   })
 
   it('stays within 6500-8000ms', () => {
@@ -473,9 +490,9 @@ describe('new slide kinds: keys and durations', () => {
 
   it('real content: Now is ongoing roles, slider, terminal; Built ends with swipe; Career ends with flip', () => {
     const groups = buildTour(input)
-    expect(groupOf(groups, 'now')!.slides.map((s) => s.kind)).toEqual(['role', 'role', 'slider', 'terminal'])
-    expect(groupOf(groups, 'built')!.slides.map((s) => s.kind)).toEqual(['reel', 'project', 'swipe'])
-    expect(groupOf(groups, 'career')!.slides.at(-1)!.kind).toBe('flip')
+    expect(groupOf(groups, 'now').slides.map((s) => s.kind)).toEqual(['role', 'role', 'slider', 'terminal'])
+    expect(groupOf(groups, 'built').slides.map((s) => s.kind)).toEqual(['reel', 'project', 'swipe'])
+    expect(must(groupOf(groups, 'career').slides.at(-1), 'last career slide').kind).toBe('flip')
   })
 
   it('new kinds stay within their duration bounds', () => {

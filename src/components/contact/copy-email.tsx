@@ -34,13 +34,13 @@ export default function CopyEmail({ email }: { email: string }) {
           {status === 'copied' ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <span role="status" className="sr-only">
+      <output className="sr-only">
         {status === 'copied'
           ? 'Email copied to clipboard'
           : status === 'failed'
             ? 'Copy failed, select the email manually'
             : ''}
-      </span>
+      </output>
     </div>
   )
 }

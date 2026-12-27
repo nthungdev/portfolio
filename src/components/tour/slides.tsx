@@ -82,7 +82,7 @@ export function slideAnnouncement(slide: Slide): string {
     case 'swipe':
       return `Swipe through ${slide.cards.length} projects: mark each one interesting or skip it.`
     case 'flip':
-      return `Then and now. ${slide.then.year}: ${slide.then.text}. ${slide.now.year}: ${slide.now.text}.`
+      return `Then and now. ${slide.before.year}: ${slide.before.text}. ${slide.now.year}: ${slide.now.text}.`
   }
 }
 
@@ -94,17 +94,18 @@ function usePausableTimeout(run: boolean, ms: number, onFire: () => void, resetK
   const fire = useRef(onFire)
   const remaining = useRef(ms)
   const fired = useRef(false)
+  const prev = useRef({ ms, resetKey })
 
   useEffect(() => {
     fire.current = onFire
   })
 
   useEffect(() => {
-    remaining.current = ms
-    fired.current = false
-  }, [ms, resetKey])
-
-  useEffect(() => {
+    if (prev.current.ms !== ms || prev.current.resetKey !== resetKey) {
+      prev.current = { ms, resetKey }
+      remaining.current = ms
+      fired.current = false
+    }
     if (!run || fired.current) return
     const started = performance.now()
     const timer = window.setTimeout(() => {
@@ -121,10 +122,16 @@ function usePausableTimeout(run: boolean, ms: number, onFire: () => void, resetK
 function Words({ text, spanMs, startS = 0.35 }: { text: string; spanMs: number; startS?: number }) {
   const words = text.split(' ')
   const step = spanMs / words.length / 1000
+  let offset = 0
+  const keyed = words.map((word) => {
+    const item = { word, key: `${word}-${offset}` }
+    offset += word.length + 1
+    return item
+  })
   return (
     <>
-      {words.map((word, i) => (
-        <span key={i}>
+      {keyed.map(({ word, key }, i) => (
+        <span key={key}>
           <span className="tour-w" style={{ animationDelay: `${(startS + i * step).toFixed(2)}s` }}>
             {word}
           </span>
@@ -139,7 +146,7 @@ function PlotIcon({ icon }: { icon: StoryIcon }) {
   return (
     <svg className="tour-plot" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {iconSegments(icon).map((d, i) => (
-        <path key={i} pathLength={1} d={d} style={{ animationDelay: `${0.15 + i * 0.25}s` }} />
+        <path key={d} pathLength={1} d={d} style={{ animationDelay: `${0.15 + i * 0.25}s` }} />
       ))}
     </svg>
   )
@@ -205,7 +212,7 @@ function CountUp({
     const start = performance.now()
     const tick = (now: number) => {
       const k = Math.min(1, (now - start) / ms)
-      setShown(Math.round(value * (1 - Math.pow(1 - k, 3))))
+      setShown(Math.round(value * (1 - (1 - k) ** 3)))
       if (k < 1) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -362,9 +369,9 @@ function Quiz({ slide, env }: { slide: Extract<Slide, { kind: 'quiz' }>; env: Sl
             <p className="tour-say" style={{ fontSize: 17 }}>
               {quiz.caption}
             </p>
-            <p className="sr-only" role="status">
+            <output className="sr-only">
               {pick === quiz.answer ? 'Correct.' : `The answer was ${quiz.options[quiz.answer]}.`}
-            </p>
+            </output>
           </div>
         )}
       </div>
@@ -391,9 +398,9 @@ function Poll({ slide, env }: { slide: Extract<Slide, { kind: 'poll' }>; env: Sl
           <span className="tour-hintq">Tap your pick</span>
         ) : (
           <div className="tour-reveal">
-            <p className="tour-say" style={{ fontSize: 18 }} role="status">
+            <output className="tour-say block" style={{ fontSize: 18 }}>
               {slide.caption}
-            </p>
+            </output>
           </div>
         )}
       </div>
@@ -542,7 +549,7 @@ function Scratch({ slide, env }: { slide: Extract<Slide, { kind: 'scratch' }>; e
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
+    if (!(canvas && ctx)) return
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = canvas.clientWidth * dpr
     canvas.height = canvas.clientHeight * dpr
@@ -563,7 +570,7 @@ function Scratch({ slide, env }: { slide: Extract<Slide, { kind: 'scratch' }>; e
   const scratchTo = (x: number, y: number) => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || canvas.clientWidth === 0) return
+    if (!(canvas && ctx) || canvas.clientWidth === 0) return
     const dpr = canvas.width / canvas.clientWidth
     const from = lastPoint.current ?? { x, y }
     ctx.globalCompositeOperation = 'destination-out'
@@ -580,7 +587,7 @@ function Scratch({ slide, env }: { slide: Extract<Slide, { kind: 'scratch' }>; e
   const clearedShare = (): number => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || canvas.width === 0) return 0
+    if (!(canvas && ctx) || canvas.width === 0) return 0
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
     let clear = 0
     let total = 0
@@ -643,6 +650,7 @@ function Scratch({ slide, env }: { slide: Extract<Slide, { kind: 'scratch' }>; e
             className="tour-scr-cover"
             aria-label="Scratch card: press to reveal"
             aria-hidden={revealed || undefined}
+            tabIndex={revealed ? -1 : undefined}
             disabled={revealed}
             onClick={(event) => {
               // Pointer clicks scratch; only keyboard activation (detail 0) reveals at once.
@@ -652,6 +660,7 @@ function Scratch({ slide, env }: { slide: Extract<Slide, { kind: 'scratch' }>; e
             <canvas
               ref={canvasRef}
               aria-hidden="true"
+              tabIndex={-1}
               onPointerDown={(event) => {
                 if (revealedRef.current || !active) return
                 event.currentTarget.setPointerCapture(event.pointerId)
@@ -680,9 +689,9 @@ function Scratch({ slide, env }: { slide: Extract<Slide, { kind: 'scratch' }>; e
           </button>
         )}
         {revealed && (
-          <p className="sr-only" role="status">
+          <output className="sr-only">
             {`${slide.value}. ${slide.text}`}
-          </p>
+          </output>
         )}
       </div>
     </Frame>
@@ -713,7 +722,7 @@ function EmojiSlider({ slide, env }: { slide: Extract<Slide, { kind: 'slider' }>
     const start = performance.now()
     const tick = (now: number) => {
       const k = Math.min(1, (now - start) / 900)
-      setValue(Math.round(SLIDER_DEMO * (1 - Math.pow(1 - k, 3))))
+      setValue(Math.round(SLIDER_DEMO * (1 - (1 - k) ** 3)))
       if (k < 1) glide.current = requestAnimationFrame(tick)
       else reveal()
     }
@@ -759,12 +768,12 @@ function EmojiSlider({ slide, env }: { slide: Extract<Slide, { kind: 'slider' }>
           </div>
         </div>
         {revealed ? (
-          <div className="tour-reveal" role="status">
+          <output className="tour-reveal block">
             <h3 style={{ fontSize: 26 }}>{slide.heading}</h3>
             <p className="tour-say" style={{ fontSize: 17 }}>
               {slide.caption}
             </p>
-          </div>
+          </output>
         ) : (
           <span className="tour-hintq">Slide to answer</span>
         )}
@@ -804,7 +813,7 @@ function Terminal({ slide, env }: { slide: Extract<Slide, { kind: 'terminal' }>;
           <div className="tour-term-body" aria-hidden="true">
             {rows.map(({ line, chars, out }, i) =>
               chars > 0 || i === current ? (
-                <Fragment key={i}>
+                <Fragment key={`${line.cmd}-${line.out}`}>
                   <p>
                     <span className="tour-term-ps">{slide.prompt}</span> {line.cmd.slice(0, chars)}
                     {i === current && <span className="tour-caret" />}
@@ -891,6 +900,74 @@ const SWIPE_PX = 70
 const SWIPE_OUT_MS = 220
 const SWIPE_DEMO: readonly (1 | -1)[] = [1, -1, 1]
 
+interface SwipeCardItemProps {
+  card: Extract<Slide, { kind: 'swipe' }>['cards'][number]
+  depth: number
+  transform: string
+  disableTransition: boolean
+  likeOn: number
+  nopeOn: number
+  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void
+  onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => void
+  onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => void
+  onPointerCancel: () => void
+}
+
+function SwipeCardItem({
+  card,
+  depth,
+  transform,
+  disableTransition,
+  likeOn,
+  nopeOn,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+}: SwipeCardItemProps) {
+  const top = depth === 0
+  const style: CSSProperties = top
+    ? { transform, transition: disableTransition ? 'none' : undefined }
+    : { transform: `translateY(${depth * 10}px) scale(${1 - depth * 0.05})` }
+  return (
+    <div
+      className="tour-swp-card"
+      data-tour-ui={top || undefined}
+      aria-hidden={!top || undefined}
+      style={style}
+      onPointerDown={top ? onPointerDown : undefined}
+      onPointerMove={top ? onPointerMove : undefined}
+      onPointerUp={top ? onPointerUp : undefined}
+      onPointerCancel={top ? onPointerCancel : undefined}
+    >
+      <div className="tour-swp-img">
+        <Image
+          src={card.image.src}
+          alt={card.image.alt}
+          width={card.image.width}
+          height={card.image.height}
+          sizes="360px"
+          draggable={false}
+        />
+      </div>
+      <div className="tour-swp-txt">
+        <h4>{card.title}</h4>
+        <p>{card.text}</p>
+      </div>
+      {top && (
+        <>
+          <span className="tour-swp-stamp" data-kind="like" style={{ opacity: likeOn }} aria-hidden="true">
+            LIKE
+          </span>
+          <span className="tour-swp-stamp" data-kind="nope" style={{ opacity: nopeOn }} aria-hidden="true">
+            NOPE
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Swipe({ slide, env }: { slide: Extract<Slide, { kind: 'swipe' }>; env: SlideEnv }) {
   const { cards } = slide
   const [index, setIndex] = useState(0)
@@ -950,7 +1027,9 @@ function Swipe({ slide, env }: { slide: Extract<Slide, { kind: 'swipe' }>; env: 
     return (
       <Frame slide={slide} label="Built · your picks">
         <div className="tour-mid">
-          <h3 role="status">You liked {likedCards.length}</h3>
+          <h3>
+            <output>You liked {likedCards.length}</output>
+          </h3>
           {likedCards.length > 0 && (
             <ul className="tour-keys">
               {likedCards.map((c, i) => (
@@ -985,100 +1064,62 @@ function Swipe({ slide, env }: { slide: Extract<Slide, { kind: 'swipe' }>; env: 
     ? `translateX(${leaving * 150}%) rotate(${leaving * 18}deg)`
     : `translateX(${offset}px) rotate(${offset / 18}deg)`
 
+  const handleCardPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (leaving || !env.active) return
+    setTouched(true)
+    drag.current = { x: event.clientX, id: event.pointerId }
+    setDragging(true)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleCardPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id === event.pointerId) setDx(event.clientX - drag.current.x)
+  }
+
+  const handleCardPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = drag.current
+    drag.current = null
+    setDragging(false)
+    if (!start) return
+    const d = event.clientX - start.x
+    if (Math.abs(d) > SWIPE_PX) decide(d > 0 ? 1 : -1)
+    else setDx(0)
+  }
+
+  const handleCardPointerCancel = () => {
+    drag.current = null
+    setDragging(false)
+    setDx(0)
+  }
+
   return (
     <Frame slide={slide} label="Built · swipe">
-      <div className="tour-mid tour-swp" ref={deckRef} onKeyDown={() => setTouched(true)}>
+      <div className="tour-mid tour-swp" ref={deckRef}>
         <div className="tour-swp-deck">
           {cards
             .slice(index, index + 3)
             .reverse()
-            .map((c, i, shown) => {
-              const depth = shown.length - 1 - i
-              const top = depth === 0
-              return (
-                <div
-                  key={c.id}
-                  className="tour-swp-card"
-                  data-tour-ui={top || undefined}
-                  aria-hidden={!top || undefined}
-                  style={
-                    top
-                      ? { transform, transition: dragging || env.reduce ? 'none' : undefined }
-                      : { transform: `translateY(${depth * 10}px) scale(${1 - depth * 0.05})` }
-                  }
-                  onPointerDown={
-                    top
-                      ? (event) => {
-                          if (leaving || !env.active) return
-                          setTouched(true)
-                          drag.current = { x: event.clientX, id: event.pointerId }
-                          setDragging(true)
-                          event.currentTarget.setPointerCapture(event.pointerId)
-                        }
-                      : undefined
-                  }
-                  onPointerMove={
-                    top
-                      ? (event) => {
-                          if (drag.current?.id === event.pointerId) setDx(event.clientX - drag.current.x)
-                        }
-                      : undefined
-                  }
-                  onPointerUp={
-                    top
-                      ? (event) => {
-                          const start = drag.current
-                          drag.current = null
-                          setDragging(false)
-                          if (!start) return
-                          const d = event.clientX - start.x
-                          if (Math.abs(d) > SWIPE_PX) decide(d > 0 ? 1 : -1)
-                          else setDx(0)
-                        }
-                      : undefined
-                  }
-                  onPointerCancel={
-                    top
-                      ? () => {
-                          drag.current = null
-                          setDragging(false)
-                          setDx(0)
-                        }
-                      : undefined
-                  }
-                >
-                  <div className="tour-swp-img">
-                    <Image
-                      src={c.image.src}
-                      alt={c.image.alt}
-                      width={c.image.width}
-                      height={c.image.height}
-                      sizes="360px"
-                      draggable={false}
-                    />
-                  </div>
-                  <div className="tour-swp-txt">
-                    <h4>{c.title}</h4>
-                    <p>{c.text}</p>
-                  </div>
-                  {top && (
-                    <>
-                      <span className="tour-swp-stamp" data-kind="like" style={{ opacity: likeOn }} aria-hidden="true">
-                        LIKE
-                      </span>
-                      <span className="tour-swp-stamp" data-kind="nope" style={{ opacity: nopeOn }} aria-hidden="true">
-                        NOPE
-                      </span>
-                    </>
-                  )}
-                </div>
-              )
-            })}
+            .map((c, i, shown) => (
+              <SwipeCardItem
+                key={c.id}
+                card={c}
+                depth={shown.length - 1 - i}
+                transform={transform}
+                disableTransition={dragging || env.reduce}
+                likeOn={likeOn}
+                nopeOn={nopeOn}
+                onPointerDown={handleCardPointerDown}
+                onPointerMove={handleCardPointerMove}
+                onPointerUp={handleCardPointerUp}
+                onPointerCancel={handleCardPointerCancel}
+              />
+            ))}
         </div>
         <div className="tour-swp-btns">
           <button
             type="button"
             aria-label="Skip"
+            onKeyDown={() => setTouched(true)}
             onClick={() => {
               setTouched(true)
               decide(-1)
@@ -1089,6 +1130,7 @@ function Swipe({ slide, env }: { slide: Extract<Slide, { kind: 'swipe' }>; env: 
           <button
             type="button"
             aria-label="Interested"
+            onKeyDown={() => setTouched(true)}
             onClick={() => {
               setTouched(true)
               decide(1)
@@ -1112,7 +1154,7 @@ function Flip({ slide, env }: { slide: Extract<Slide, { kind: 'flip' }>; env: Sl
   usePausableTimeout(env.active && !env.paused && !env.reduce && !touched, 2600, () => setFlipped(true))
 
   const faces = [
-    { side: 'then', label: 'Then', face: slide.then },
+    { side: 'then', label: 'Then', face: slide.before },
     { side: 'now', label: 'Now', face: slide.now },
   ] as const
 

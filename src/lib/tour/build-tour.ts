@@ -66,7 +66,7 @@ export type Slide = SlideBase &
     | { kind: 'terminal'; prompt: string; lines: TerminalLine[] }
     | { kind: 'reel'; items: ProjectCard[]; stepMs: number }
     | { kind: 'swipe'; cards: ProjectCard[] }
-    | { kind: 'flip'; hint: string; then: FlipFace; now: FlipFace }
+    | { kind: 'flip'; hint: string; before: FlipFace; now: FlipFace }
   )
 
 export interface TourGroup {
@@ -210,21 +210,70 @@ function flipSlide(
 ): Slide | null {
   const pick = (id?: string) => (id ? visible.find((e) => e.id === id) : undefined)
   const current = dated.filter((e) => e.lane === 'work' && e.end === null)
-  const then = pick(copy.thenId) ?? dated.at(-1)
-  const now = pick(copy.nowId) ?? current.find((e) => e.head) ?? current[0]
-  if (!then || !now || then.id === now.id) return null
-  const thenText = copy.thenText ?? `${then.title} · ${then.org}`
-  const nowText = copy.nowText ?? `${now.title} · ${now.org}`
+  const thenEntry = pick(copy.thenId) ?? dated.at(-1)
+  const nowEntry = pick(copy.nowId) ?? current.find((e) => e.head) ?? current[0]
+  if (!(thenEntry && nowEntry) || thenEntry.id === nowEntry.id) return null
+  const thenText = copy.thenText ?? `${thenEntry.title} · ${thenEntry.org}`
+  const nowText = copy.nowText ?? `${nowEntry.title} · ${nowEntry.org}`
   return {
     kind: 'flip',
     key: 'career-flip',
     tone: 'work',
     hint: copy.hint,
-    then: { year: yearOf(then.start), text: thenText },
-    now: { year: yearOf(now.start), text: nowText },
+    before: { year: yearOf(thenEntry.start), text: thenText },
+    now: { year: yearOf(nowEntry.start), text: nowText },
     // The card flips itself after ~2.6s; leave time to read both faces.
     durationMs: Math.max(6500, slideDuration(`${thenText} ${nowText}`, 2600)),
     subject: 'your career',
+  }
+}
+
+function buildNowGroup(
+  dated: readonly TimelineEntry[],
+  lab: readonly TimelineEntry[],
+  copy: TourCopy,
+): TourGroup {
+  const ongoing = dated.filter((e) => e.end === null)
+  const nowEntries = [...ongoing, ...lab]
+  const nowSlides: Slide[] = ongoing.map((e) => roleSlide(e, 'Now', 'now'))
+  const sliderEntry = lab.find((e) => e.story?.slider)
+  if (sliderEntry?.story?.slider) {
+    const { slider } = sliderEntry.story
+    nowSlides.push({
+      kind: 'slider',
+      key: `now-slider-${sliderEntry.id}`,
+      tone: sliderEntry.lane,
+      ...slider,
+      // The bar starts only after the slider is released; this is the time left to read.
+      durationMs: slideDuration(`${slider.heading} ${slider.caption}`, 600),
+      subject: `${sliderEntry.title} at ${sliderEntry.org}`,
+    })
+  }
+  const terminal = copy.terminal?.lines.length ? copy.terminal : undefined
+  if (terminal) {
+    const typing = terminalDelays(terminal.lines).reduce((sum, ms) => sum + ms, 0)
+    nowSlides.push({
+      kind: 'terminal',
+      key: 'now-terminal',
+      tone: 'hi',
+      prompt: terminal.prompt,
+      lines: terminal.lines,
+      // Typing plus time to read the last output; may run past the usual 8s cap.
+      durationMs: Math.max(MIN_MS, Math.min(TERMINAL_MAX_MS, typing + TERMINAL_READ_MS)),
+      subject: 'your side projects',
+    })
+  } else {
+    // Without the terminal, lab entries keep their own role slides.
+    for (const entry of lab) {
+      if (entry !== sliderEntry) nowSlides.push(roleSlide(entry, 'Tinkering', 'now'))
+    }
+  }
+  return {
+    id: 'now',
+    name: 'Now',
+    badge: 'NOW',
+    slides: nowSlides,
+    updatedAt: latest(nowEntries.map((e) => e.start)),
   }
 }
 
@@ -263,52 +312,15 @@ export function buildTour(input: TourInput): TourGroup[] {
     ],
   }
 
-  const ongoing = dated.filter((e) => e.end === null)
-  const nowEntries = [...ongoing, ...lab]
-  const nowSlides: Slide[] = ongoing.map((e) => roleSlide(e, 'Now', 'now'))
-  const sliderEntry = lab.find((e) => e.story?.slider)
-  if (sliderEntry?.story?.slider) {
-    const { slider } = sliderEntry.story
-    nowSlides.push({
-      kind: 'slider',
-      key: `now-slider-${sliderEntry.id}`,
-      tone: sliderEntry.lane,
-      ...slider,
-      // The bar starts only after the slider is released; this is the time left to read.
-      durationMs: slideDuration(`${slider.heading} ${slider.caption}`, 600),
-      subject: `${sliderEntry.title} at ${sliderEntry.org}`,
-    })
-  }
-  const terminal = copy.terminal?.lines.length ? copy.terminal : undefined
-  if (terminal) {
-    const typing = terminalDelays(terminal.lines).reduce((sum, ms) => sum + ms, 0)
-    nowSlides.push({
-      kind: 'terminal',
-      key: 'now-terminal',
-      tone: 'hi',
-      prompt: terminal.prompt,
-      lines: terminal.lines,
-      // Typing plus time to read the last output; may run past the usual 8s cap.
-      durationMs: Math.max(MIN_MS, Math.min(TERMINAL_MAX_MS, typing + TERMINAL_READ_MS)),
-      subject: 'your side projects',
-    })
-  } else {
-    // Without the terminal, lab entries keep their own role slides.
-    lab.filter((e) => e !== sliderEntry).forEach((e) => nowSlides.push(roleSlide(e, 'Tinkering', 'now')))
-  }
-  const now: TourGroup = {
-    id: 'now',
-    name: 'Now',
-    badge: 'NOW',
-    slides: nowSlides,
-    updatedAt: latest(nowEntries.map((e) => e.start)),
-  }
+  const now = buildNowGroup(dated, lab, copy)
 
   const career = dated.filter((e) => e.lane !== 'project')
   const quizEntry = career.find((e) => e.story?.quiz)
   const careerSlides: Slide[] = []
   if (quizEntry?.story?.quiz) careerSlides.push(quizSlide(quizEntry, quizEntry.story.quiz))
-  career.forEach((e, i) => careerSlides.push(roleSlide(e, `Career · ${i + 1} of ${career.length}`, 'career')))
+  for (const [i, entry] of career.entries()) {
+    careerSlides.push(roleSlide(entry, `Career · ${i + 1} of ${career.length}`, 'career'))
+  }
   const flip = careerSlides.length > 0 ? flipSlide(visible, dated, copy.thenNow) : null
   if (flip) careerSlides.push(flip)
   const careerGroup: TourGroup = {

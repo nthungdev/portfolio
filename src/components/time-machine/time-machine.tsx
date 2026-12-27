@@ -6,13 +6,13 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { FOCUS_RING, LANE_COLOR, LANE_LABEL } from '@/components/log/lanes'
 import { formatMonth, formatRange, parseYearMonth } from '@/lib/timeline/format'
 import type { TimelineEntry } from '@/lib/timeline/types'
+import { applyCardPose } from './card-pose'
 import './time-machine.css'
 
 /** Rail occupies 4%..92% of its height; the bottom gap holds the "Now" label. */
 const Y_TOP = 4
 const Y_BOTTOM = 92
 const SNAP_IDLE_MS = 140
-const VISIBLE_BEHIND = 8
 
 const isLab = (entry: TimelineEntry): boolean => entry.tag === 'lab'
 const laneLabel = (entry: TimelineEntry): string =>
@@ -39,7 +39,7 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
   const [active, setActive] = useState(0)
   const [tip, setTip] = useState<TipState | null>(null)
 
-  const rootRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
   const winRefs = useRef<(HTMLElement | null)[]>([])
   const posRef = useRef(0)
@@ -59,32 +59,7 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
   const layout = useCallback(() => {
     const pos = posRef.current
     winRefs.current.forEach((win, i) => {
-      if (!win) return
-      const d = i - pos
-      if (d < -1.2 || d > VISIBLE_BEHIND) {
-        win.style.visibility = 'hidden'
-        return
-      }
-      win.style.visibility = 'visible'
-      let y: number
-      let z: number
-      let opacity: number
-      if (d >= 0) {
-        z = -d * 150
-        y = -d * 46
-        opacity = d > 6 ? Math.max(0, 7 - d) : 1
-      } else {
-        z = -d * 420
-        y = -d * 30
-        opacity = Math.max(0, 1 + d * 1.4)
-      }
-      win.style.transform = `translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px)`
-      win.style.opacity = opacity.toFixed(3)
-      win.style.setProperty('--dim', Math.min(0.85, Math.max(0, d) * 0.14).toFixed(3))
-      win.style.zIndex = String(100 - Math.round(d * 10))
-      win.style.pointerEvents = d < -0.3 ? 'none' : 'auto'
-      if (Math.abs(d) < 0.5) win.setAttribute('data-front', '')
-      else win.removeAttribute('data-front')
+      if (win) applyCardPose(win, i - pos)
     })
     const current = Math.round(pos)
     if (current !== shownRef.current) {
@@ -97,7 +72,7 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
     (time: number) => {
       const dt = lastRef.current ? Math.min(64, time - lastRef.current) : 16
       lastRef.current = time
-      const k = 1 - Math.pow(0.86, dt / 16.7)
+      const k = 1 - 0.86 ** (dt / 16.7)
       posRef.current += (targetRef.current - posRef.current) * k
       if (Math.abs(targetRef.current - posRef.current) < 0.0015) {
         posRef.current = targetRef.current
@@ -152,7 +127,7 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
 
   const step = (delta: number) => go(Math.round(targetRef.current) + delta, true)
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     switch (event.key) {
       case 'ArrowUp':
       case 'PageUp':
@@ -175,6 +150,7 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
   }
 
   const onSpaceDown = (event: PointerEvent<HTMLDivElement>) => {
+    rootRef.current?.focus({ preventScroll: true })
     const win = (event.target as HTMLElement).closest<HTMLElement>('[data-i]')
     dragRef.current = {
       startY: event.clientY,
@@ -210,7 +186,7 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
   const showTip = (index: number) => {
     const rail = railRef.current?.getBoundingClientRect()
     const root = rootRef.current?.getBoundingClientRect()
-    if (!rail || !root) return
+    if (!(rail && root)) return
     const top = rail.top - root.top + (railY(index) / 100) * rail.height
     setTip({ index, top: clamp(top, 70, root.height - 70) })
   }
@@ -244,12 +220,11 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
   const tipImage = tipEntry?.featured?.images[0]
 
   return (
-    <div
+    <section
       ref={rootRef}
-      role="region"
       aria-roledescription="time machine"
       aria-label="Career time machine. Use the up and down arrow keys to travel back and forward in time."
-      tabIndex={0}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
       className={`tm ${FOCUS_RING}`}
     >
@@ -399,6 +374,6 @@ export function TimeMachine({ entries }: { entries: TimelineEntry[] }) {
           </li>
         ))}
       </ol>
-    </div>
+    </section>
   )
 }

@@ -41,9 +41,14 @@ export interface TourPlayer {
   markAnswered: () => void
 }
 
-function applyCube(cube: HTMLDivElement | null, angle: number, transition: string): void {
-  const frameWidth = cube?.parentElement?.clientWidth
-  if (!cube || !frameWidth) return
+function applyCube(
+  cube: HTMLDivElement | null,
+  angle: number,
+  transition: string,
+  widthOverride?: number,
+): void {
+  const frameWidth = widthOverride || cube?.parentElement?.clientWidth
+  if (!(cube && frameWidth)) return
   cube.style.transition = transition
   cube.style.transform = `translateZ(${-frameWidth / 2}px) rotateY(${angle}deg)`
 }
@@ -61,6 +66,7 @@ export function useTourPlayer({ groups, startIndex, reduce, suspended, onFinish 
   const cubeRef = useRef<HTMLDivElement>(null)
   const turningRef = useRef(false)
   const turnTimer = useRef(0)
+  const lastGroupRef = useRef(groupIndex)
 
   const group = groups[groupIndex]
   const slideIndex = slideIndexes[groupIndex]
@@ -83,7 +89,8 @@ export function useTourPlayer({ groups, startIndex, reduce, suspended, onFinish 
 
   // The cube lands back on the front face whenever the front group (or the frame size) changes.
   useLayoutEffect(() => {
-    applyCube(cubeRef.current, 0, 'none')
+    if (lastGroupRef.current !== groupIndex) lastGroupRef.current = groupIndex
+    applyCube(cubeRef.current, 0, 'none', width)
   }, [groupIndex, width])
 
   useEffect(() => {
@@ -100,7 +107,7 @@ export function useTourPlayer({ groups, startIndex, reduce, suspended, onFinish 
   }, [reduce, slideIndex, lastSlide, group.id])
 
   useEffect(() => {
-    if (slide.kind !== 'finish') return
+    if (slide.kind !== 'finish' || !slide.key) return
     const timer = window.setTimeout(() => {
       if (!reduce) onFinish()
       markGroupSeen(group.id)

@@ -62,7 +62,7 @@ export function PlotterStage({ data, titleBlock, children }: PlotterStageProps) 
     if (event.pointerType === 'touch') return
     const plot = plotRef.current?.getBoundingClientRect()
     const stage = stageRef.current?.getBoundingClientRect()
-    if (!plot || !stage) return
+    if (!(plot && stage)) return
     setHovering(true)
     const y = Math.max(0, event.clientY - stage.top)
     if (hRef.current) hRef.current.style.top = `${y}px`
