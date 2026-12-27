@@ -1,15 +1,15 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import about from '@/content/about'
-import skills from '@/content/skills'
-import timeline from '@/content/timeline'
-import { formatRange } from '@/lib/timeline/format'
-import type { Lane, TimelineEntry } from '@/lib/timeline/types'
+import type { Metadata } from "next";
+import Link from "next/link";
+import about from "@/content/about";
+import skills from "@/content/skills";
+import timeline from "@/content/timeline";
+import { formatRange } from "@/lib/timeline/format";
+import type { Lane, TimelineEntry } from "@/lib/timeline/types";
 
 export const metadata: Metadata = {
-  title: 'Resume · Hung Nguyen',
-  description: 'Resume of Hung Nguyen, full-stack software engineer.',
-}
+  title: "Resume · Hung Nguyen",
+  description: "Resume of Hung Nguyen, full-stack software engineer.",
+};
 
 const PRINT_CSS = `
 @page { margin: 0.6in; }
@@ -22,20 +22,22 @@ const PRINT_CSS = `
   }
   .resume-entry { break-inside: avoid; }
 }
-`
+`;
 
 const visible = (entry: TimelineEntry) =>
-  entry.tag !== 'lab' && !(entry.draft && process.env.NODE_ENV === 'production')
+  entry.tag !== "lab" &&
+  !(entry.draft && process.env.NODE_ENV === "production");
 
 const SECTIONS: { lane: Lane; title: string }[] = [
-  { lane: 'work', title: 'Experience' },
-  { lane: 'education', title: 'Education' },
-]
+  { lane: "work", title: "Experience" },
+  { lane: "education", title: "Education" },
+];
 
 const byStartDesc = (a: TimelineEntry, b: TimelineEntry) =>
-  b.start.localeCompare(a.start)
+  b.start.localeCompare(a.start);
 
-const hostOf = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+const hostOf = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 function Entry({ entry }: { entry: TimelineEntry }) {
   return (
@@ -54,14 +56,20 @@ function Entry({ entry }: { entry: TimelineEntry }) {
       </ul>
       {entry.stack.length > 0 && (
         <p className="font-mono text-xs text-bp-muted">
-          {entry.stack.join(' · ')}
+          {entry.stack.join(" · ")}
         </p>
       )}
     </article>
-  )
+  );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="grid gap-4">
       <h2 className="border-b border-bp-line pb-1 font-display text-lg font-bold uppercase tracking-wider">
@@ -69,16 +77,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h2>
       {children}
     </section>
-  )
+  );
 }
 
 export default function ResumePage() {
-  const entries = timeline.filter(visible)
-  const projects = entries
-    .filter((e) => e.featured)
-    .sort(byStartDesc)
-  const github = about.socialLinks.find((l) => l.name === 'GitHub')
-  const linkedin = about.socialLinks.find((l) => l.name === 'LinkedIn')
+  const entries = timeline.filter(visible);
+  const projects = entries.filter((e) => e.featured).sort(byStartDesc);
+  const github = about.socialLinks.find((l) => l.name === "GitHub");
+  const linkedin = about.socialLinks.find((l) => l.name === "LinkedIn");
 
   return (
     <main className="resume-root min-h-screen px-4 py-10 sm:px-8 print:p-0">
@@ -92,17 +98,26 @@ export default function ResumePage() {
             {about.title}, {about.company}
           </p>
           <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-sm">
-            <a className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent" href={`mailto:${about.email}`}>
+            <a
+              className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent"
+              href={`mailto:${about.email}`}
+            >
               {about.email}
             </a>
             <span>{about.location}</span>
             {github && (
-              <a className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent" href={github.url}>
+              <a
+                className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent"
+                href={github.url}
+              >
                 {hostOf(github.url)}
               </a>
             )}
             {linkedin && (
-              <a className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent" href={linkedin.url}>
+              <a
+                className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent"
+                href={linkedin.url}
+              >
                 {hostOf(linkedin.url)}
               </a>
             )}
@@ -127,14 +142,16 @@ export default function ResumePage() {
         </header>
 
         {SECTIONS.map(({ lane, title }) => {
-          const items = entries.filter((e) => e.lane === lane).sort(byStartDesc)
+          const items = entries
+            .filter((e) => e.lane === lane)
+            .sort(byStartDesc);
           return items.length ? (
             <Section key={lane} title={title}>
               {items.map((entry) => (
                 <Entry key={entry.id} entry={entry} />
               ))}
             </Section>
-          ) : null
+          ) : null;
         })}
 
         {projects.length > 0 && (
@@ -146,7 +163,7 @@ export default function ResumePage() {
                   <p className="font-mono text-xs">
                     {entry.links.map((link, i) => (
                       <span key={link.href}>
-                        {i > 0 && ' · '}
+                        {i > 0 && " · "}
                         <a className="underline" href={link.href}>
                           {hostOf(link.href)}
                         </a>
@@ -163,13 +180,17 @@ export default function ResumePage() {
           <dl className="grid gap-1 text-sm">
             {skills.map((layer) => (
               <div key={layer.id} className="sm:flex sm:gap-3">
-                <dt className="font-semibold sm:w-44 sm:shrink-0">{layer.label}</dt>
-                <dd className="text-bp-muted print:text-black">{layer.items.join(', ')}</dd>
+                <dt className="font-semibold sm:w-44 sm:shrink-0">
+                  {layer.label}
+                </dt>
+                <dd className="text-bp-muted print:text-black">
+                  {layer.items.join(", ")}
+                </dd>
               </div>
             ))}
           </dl>
         </Section>
       </div>
     </main>
-  )
+  );
 }

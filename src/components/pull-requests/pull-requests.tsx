@@ -1,16 +1,16 @@
-import Image from 'next/image'
-import Link from 'next/link'
-import '../hero/plotter.css'
-import IDS from '@/constants/ids'
-import { formatRange } from '@/lib/timeline/format'
-import { getFeaturedEntries } from './featured'
-import { MergedBadge } from './merged-badge'
+import Image from "next/image";
+import Link from "next/link";
+import "../hero/plotter.css";
+import IDS from "@/constants/ids";
+import { formatRange } from "@/lib/timeline/format";
+import { getFeaturedEntries } from "./featured";
+import { MergedBadge } from "./merged-badge";
 
 const LINK =
-  'font-mono text-sm text-bp-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bp-accent'
+  "font-mono text-sm text-bp-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bp-accent";
 
 export function PullRequests() {
-  const entries = getFeaturedEntries()
+  const entries = getFeaturedEntries();
 
   return (
     <section
@@ -27,7 +27,7 @@ export function PullRequests() {
         </h2>
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-px border border-bp-line bg-bp-line md:grid-cols-2">
           {entries.map((entry) => {
-            const image = entry.featured.images[0]
+            const image = entry.featured.images[0];
             return (
               <li key={entry.id} className="min-w-0">
                 <article className="grid h-full min-w-0 grid-rows-[auto_auto_auto_auto_auto_auto_1fr] gap-2 bg-bp-surface p-4 md:p-5">
@@ -40,7 +40,9 @@ export function PullRequests() {
                   <h3 className="truncate font-display text-xl font-bold uppercase leading-tight tracking-wide">
                     {entry.title}
                   </h3>
-                  <p className="truncate font-mono text-xs text-bp-muted">{entry.org}</p>
+                  <p className="truncate font-mono text-xs text-bp-muted">
+                    {entry.org}
+                  </p>
                   <p className="line-clamp-2 min-h-[3em] text-sm leading-normal text-bp-muted">
                     {entry.plain}
                   </p>
@@ -80,16 +82,19 @@ export function PullRequests() {
                         className={LINK}
                       >
                         {link.label}
-                        <span className="sr-only"> for {entry.title} (opens in a new tab)</span>
+                        <span className="sr-only">
+                          {" "}
+                          for {entry.title} (opens in a new tab)
+                        </span>
                       </a>
                     ))}
                   </div>
                 </article>
               </li>
-            )
+            );
           })}
         </ul>
       </div>
     </section>
-  )
+  );
 }

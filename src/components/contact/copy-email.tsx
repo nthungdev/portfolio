@@ -1,18 +1,18 @@
-'use client'
+"use client";
 
-import { useEffect, useRef, useState } from 'react'
-import { copyText } from './copy-text'
+import { useEffect, useRef, useState } from "react";
+import { copyText } from "./copy-text";
 
 export default function CopyEmail({ email }: { email: string }) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   async function onCopy() {
-    setStatus((await copyText(email)) ? 'copied' : 'failed')
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setStatus('idle'), 2000)
+    setStatus((await copyText(email)) ? "copied" : "failed");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setStatus("idle"), 2000);
   }
 
   return (
@@ -31,16 +31,16 @@ export default function CopyEmail({ email }: { email: string }) {
           onClick={onCopy}
           className="inline-flex min-h-11 items-center rounded border border-bp-line px-4 py-2 text-xs uppercase tracking-wide text-bp-ink transition-colors duration-150 hover:border-bp-accent hover:text-bp-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent"
         >
-          {status === 'copied' ? 'Copied' : 'Copy'}
+          {status === "copied" ? "Copied" : "Copy"}
         </button>
       </div>
-      <span role="status" className="sr-only">
-        {status === 'copied'
-          ? 'Email copied to clipboard'
-          : status === 'failed'
-            ? 'Copy failed, select the email manually'
-            : ''}
-      </span>
+      <output className="sr-only">
+        {status === "copied"
+          ? "Email copied to clipboard"
+          : status === "failed"
+            ? "Copy failed, select the email manually"
+            : ""}
+      </output>
     </div>
-  )
+  );
 }

@@ -1,12 +1,12 @@
-import type { MetadataRoute } from 'next'
-import { getFeaturedEntries } from '@/components/pull-requests/featured'
-import { SITE_URL } from '@/constants/site'
+import type { MetadataRoute } from "next";
+import { getFeaturedEntries } from "@/components/pull-requests/featured";
+import { SITE_URL } from "@/constants/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
-    '/',
-    '/resume',
+    "/",
+    "/resume",
     ...getFeaturedEntries().map((entry) => `/pr/${entry.id}`),
-  ]
-  return paths.map((path) => ({ url: new URL(path, SITE_URL).href }))
+  ];
+  return paths.map((path) => ({ url: new URL(path, SITE_URL).href }));
 }

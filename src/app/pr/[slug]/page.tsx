@@ -1,41 +1,43 @@
-import type { Metadata } from 'next'
-import Image from 'next/image'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import IDS from '@/constants/ids'
-import { formatRange } from '@/lib/timeline/format'
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   getFeaturedEntries,
   getFeaturedEntry,
-} from '@/components/pull-requests/featured'
-import { MergedBadge } from '@/components/pull-requests/merged-badge'
+} from "@/components/pull-requests/featured";
+import { MergedBadge } from "@/components/pull-requests/merged-badge";
+import IDS from "@/constants/ids";
+import { formatRange } from "@/lib/timeline/format";
 
 interface PageProps {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string }>;
 }
 
 const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bp-accent'
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bp-accent";
 
 export function generateStaticParams(): { slug: string }[] {
-  return getFeaturedEntries().map((entry) => ({ slug: entry.id }))
+  return getFeaturedEntries().map((entry) => ({ slug: entry.id }));
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params
-  const entry = getFeaturedEntry(slug)
-  if (!entry) return {}
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const entry = getFeaturedEntry(slug);
+  if (!entry) return {};
   return {
     title: `${entry.title} · Hung Nguyen`,
     description: entry.plain,
     alternates: { canonical: `/pr/${entry.id}` },
-  }
+  };
 }
 
 export default async function CaseStudyPage({ params }: PageProps) {
-  const { slug } = await params
-  const entry = getFeaturedEntry(slug)
-  if (!entry) notFound()
+  const { slug } = await params;
+  const entry = getFeaturedEntry(slug);
+  if (!entry) notFound();
 
   return (
     <main className="hero-grid min-h-screen bg-bp-bg px-4 py-12 text-bp-ink md:px-6">
@@ -80,14 +82,18 @@ export default async function CaseStudyPage({ params }: PageProps) {
           <ul className="grid gap-2 border border-bp-line bg-bp-surface p-4 font-mono text-sm">
             {entry.diff.add.map((line) => (
               <li key={`add-${line}`} className="flex gap-3">
-                <span aria-hidden="true" className="text-bp-add">+</span>
+                <span aria-hidden="true" className="text-bp-add">
+                  +
+                </span>
                 <span className="sr-only">Added: </span>
                 <span className="min-w-0 break-words">{line}</span>
               </li>
             ))}
             {entry.diff.del?.map((line) => (
               <li key={`del-${line}`} className="flex gap-3">
-                <span aria-hidden="true" className="text-bp-del">−</span>
+                <span aria-hidden="true" className="text-bp-del">
+                  −
+                </span>
                 <span className="sr-only">Removed: </span>
                 <span className="min-w-0 break-words">{line}</span>
               </li>
@@ -163,5 +169,5 @@ export default async function CaseStudyPage({ params }: PageProps) {
         )}
       </article>
     </main>
-  )
+  );
 }

@@ -1,48 +1,51 @@
-import type { Metadata } from 'next'
+import type { Metadata } from "next";
 import {
   IBM_Plex_Mono,
   IBM_Plex_Sans,
   IBM_Plex_Sans_Condensed,
-} from 'next/font/google'
-import './globals.css'
-import SiteHeader from '@/components/site-header'
-import SiteFooter from '@/components/site-footer'
-import AnalyticsTrigger from '@/components/analytics-trigger'
-import { SITE_URL } from '@/constants/site'
-import { THEME_INIT_SCRIPT } from '@/lib/theme'
+} from "next/font/google";
+import "./globals.css";
+import AnalyticsTrigger from "@/components/analytics-trigger";
+import SiteFooter from "@/components/site-footer";
+import SiteHeader from "@/components/site-header";
+import { SITE_URL } from "@/constants/site";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const display = IBM_Plex_Sans_Condensed({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['500', '700'],
-  variable: '--font-display',
-  display: 'swap',
-})
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
 const sans = IBM_Plex_Sans({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-sans',
-  display: 'swap',
-})
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
+  display: "swap",
+});
 const mono = IBM_Plex_Mono({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono',
-  display: 'swap',
-})
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'Hung Nguyen · Lead Software Engineer', template: '%s · Hung Nguyen' },
+  title: {
+    default: "Hung Nguyen · Lead Software Engineer",
+    template: "%s · Hung Nguyen",
+  },
   description:
-    'Hung Nguyen builds web, mobile and AI products end to end. Lead Software Engineer at Venera AI.',
-  openGraph: { type: 'website', siteName: 'Hung Nguyen' },
-  twitter: { card: 'summary_large_image' },
-}
+    "Hung Nguyen builds web, mobile and AI products end to end. Lead Software Engineer at Venera AI.",
+  openGraph: { type: "website", siteName: "Hung Nguyen" },
+  twitter: { card: "summary_large_image" },
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html
@@ -51,9 +54,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script>{THEME_INIT_SCRIPT}</script>
       </head>
-      <body className="antialiased relative">
+      <body className="relative antialiased">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bp-btn focus:px-3 focus:py-2 focus:text-bp-btn-fg"
@@ -66,5 +69,5 @@ export default function RootLayout({
         <SiteFooter />
       </body>
     </html>
-  )
+  );
 }
