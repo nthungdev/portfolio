@@ -9,6 +9,18 @@ export interface RateLimiter {
 
 const MAX_KEYS = 1000
 
+function trimHitStore(hits: Map<string, number[]>, now: number, windowMs: number): void {
+  if (hits.size <= MAX_KEYS) return
+  for (const [key, times] of hits) {
+    if (times.every((t) => now - t >= windowMs)) hits.delete(key)
+  }
+  // Still over the cap: drop the oldest-inserted keys so memory stays bounded.
+  for (const key of hits.keys()) {
+    if (hits.size <= MAX_KEYS) break
+    hits.delete(key)
+  }
+}
+
 /** Per-instance sliding window; resets on cold start. Swap for a shared store later. */
 export function createInMemoryRateLimiter(
   limit: number,
@@ -31,17 +43,7 @@ export function createInMemoryRateLimiter(
 
       recent.push(now)
       hits.set(key, recent)
-
-      if (hits.size > MAX_KEYS) {
-        for (const [k, times] of hits) {
-          if (times.every((t) => now - t >= windowMs)) hits.delete(k)
-        }
-        // Still over the cap: drop the oldest-inserted keys so memory stays bounded.
-        for (const k of hits.keys()) {
-          if (hits.size <= MAX_KEYS) break
-          hits.delete(k)
-        }
-      }
+      trimHitStore(hits, now, windowMs)
       return { allowed: true, retryAfterSeconds: 0 }
     },
   }

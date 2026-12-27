@@ -8,8 +8,8 @@ import { isTurnstileEnforced, verifyTurnstile } from '@/lib/turnstile'
 import {
   CONTACT_LABELS,
   ContactFormSchema,
-  ContactFormState,
-  ContactLabel,
+  type ContactFormState,
+  type ContactLabel,
   HONEYPOT_FIELD,
 } from '@/utils/validation'
 
@@ -28,17 +28,9 @@ const field = (formData: FormData, key: string): string => {
   return typeof value === 'string' ? value : ''
 }
 
-export async function sendContactForm(
-  prevState: ContactFormState,
-  formData: FormData
-): Promise<ContactFormState> {
-  // Honeypot: bots fill the hidden field; pretend it worked.
-  if (field(formData, HONEYPOT_FIELD) !== '') {
-    return { success: true, fields: EMPTY_FIELDS }
-  }
-
+function extractFields(formData: FormData): ContactFormState['fields'] {
   const rawLabel = field(formData, 'label')
-  const submittedFields: ContactFormState['fields'] = {
+  return {
     name: field(formData, 'name'),
     email: field(formData, 'email'),
     subject: field(formData, 'subject'),
@@ -47,19 +39,13 @@ export async function sendContactForm(
       : CONTACT_LABELS[0],
     message: field(formData, 'message'),
   }
+}
 
-  const validatedFields = ContactFormSchema.safeParse(submittedFields)
-  if (!validatedFields.success) {
-    return {
-      inputErrors: validatedFields.error.flatten().fieldErrors,
-      fields: submittedFields,
-    }
-  }
-
-  // Right-most entry: Google's front end appends the real client IP; left entries are client-controlled.
-  const ip =
-    (await headers()).get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown'
-
+async function checkAbuseGuards(
+  formData: FormData,
+  ip: string,
+  submittedFields: ContactFormState['fields'],
+): Promise<ContactFormState | null> {
   if (isTurnstileEnforced()) {
     const token = field(formData, 'cf-turnstile-response') || null
     const human = await verifyTurnstile(token, ip === 'unknown' ? null : ip)
@@ -81,58 +67,93 @@ export async function sendContactForm(
     }
   }
 
-  try {
-    const toEmail = process.env.CONTACT_RECEIVER_EMAIL
-    const fromEmail =
-      process.env.CONTACT_SENDER_EMAIL ||
-      'Portfolio Contact <onboarding@resend.dev>'
+  return null
+}
 
-    const apiKey = process.env.RESEND_API_KEY
-    if (!apiKey) {
-      return {
-        submitError:
-          "Messages can't be sent right now. Email contact@hungnguyen.dev instead.",
-        fields: submittedFields,
-      }
+async function deliverContactEmail(
+  data: ContactFormState['fields'],
+  submittedFields: ContactFormState['fields'],
+): Promise<ContactFormState> {
+  const toEmail = process.env.CONTACT_RECEIVER_EMAIL
+  const fromEmail =
+    process.env.CONTACT_SENDER_EMAIL ||
+    'Portfolio Contact <onboarding@resend.dev>'
+
+  const apiKey = process.env.RESEND_API_KEY
+  if (!apiKey) {
+    return {
+      submitError:
+        "Messages can't be sent right now. Email contact@hungnguyen.dev instead.",
+      fields: submittedFields,
     }
-    const resend = new Resend(apiKey)
+  }
+  const resend = new Resend(apiKey)
 
-    if (!toEmail) {
-      throw new Error('CONTACT_RECEIVER_EMAIL is not configured')
+  if (!toEmail) {
+    throw new Error('CONTACT_RECEIVER_EMAIL is not configured')
+  }
+
+  const { name, email, subject, label, message } = data
+  const { html, text } = renderContactEmail({
+    name,
+    email,
+    subject,
+    label,
+    message,
+  })
+
+  const { error } = await resend.emails.send({
+    from: fromEmail,
+    to: [toEmail],
+    replyTo: email,
+    subject: `[${label}] ${subject}`,
+    text,
+    html,
+  })
+
+  if (error) {
+    console.error('Resend delivery error:', error.name)
+    return {
+      submitError:
+        'The message could not be delivered. Try again in a moment, or email me directly.',
+      fields: submittedFields,
     }
+  }
 
-    const { name, email, subject, label, message } = validatedFields.data
-    const { html, text } = renderContactEmail({
-      name,
-      email,
-      subject,
-      label,
-      message,
-    })
+  return { success: true, fields: EMPTY_FIELDS }
+}
 
-    const { error } = await resend.emails.send({
-      from: fromEmail,
-      to: [toEmail],
-      replyTo: email,
-      subject: `[${label}] ${subject}`,
-      text,
-      html,
-    })
-
-    if (error) {
-      console.error('Resend delivery error:', error.name)
-      return {
-        submitError:
-          'The message could not be delivered. Try again in a moment, or email me directly.',
-        fields: submittedFields,
-      }
-    }
-
+export async function sendContactForm(
+  _prevState: ContactFormState,
+  formData: FormData,
+): Promise<ContactFormState> {
+  // Honeypot: bots fill the hidden field; pretend it worked.
+  if (field(formData, HONEYPOT_FIELD) !== '') {
     return { success: true, fields: EMPTY_FIELDS }
+  }
+
+  const submittedFields = extractFields(formData)
+  const validatedFields = ContactFormSchema.safeParse(submittedFields)
+  if (!validatedFields.success) {
+    return {
+      inputErrors: validatedFields.error.flatten().fieldErrors,
+      fields: submittedFields,
+    }
+  }
+
+  // Right-most entry: Google's front end appends the real client IP; left entries are client-controlled.
+  const ip =
+    (await headers()).get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown'
+
+  const blocked = await checkAbuseGuards(formData, ip, submittedFields)
+  if (blocked) return blocked
+
+  try {
+    return await deliverContactEmail(validatedFields.data, submittedFields)
   } catch (error) {
     console.error(
       'sendContactForm exception:',
-      error instanceof Error ? error.message : 'unknown'
+      error instanceof Error ? error.message : 'unknown',
     )
     return {
       submitError:

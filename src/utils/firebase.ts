@@ -15,7 +15,12 @@ export const createFirebaseApp = async () => {
   }
 
   // Analytics throws during init without these, which would take down the whole page.
-  if (!clientCredentials.projectId || !clientCredentials.appId || !clientCredentials.measurementId) return
+  const hasAnalyticsConfig = Boolean(
+    clientCredentials.projectId &&
+      clientCredentials.appId &&
+      clientCredentials.measurementId,
+  )
+  if (!hasAnalyticsConfig) return
   if (typeof window === 'undefined' || getApps().length > 0) return
 
   try {
