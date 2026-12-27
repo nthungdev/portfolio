@@ -1,26 +1,26 @@
 interface ContactEmailProps {
-  name: string
-  email: string
-  subject: string
-  label: string
-  message: string
+  name: string;
+  email: string;
+  subject: string;
+  label: string;
+  message: string;
 }
 
 function escapeHtml(str: string): string {
   return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/)
+  const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
-  return name.slice(0, 2).toUpperCase() || 'IN'
+  return name.slice(0, 2).toUpperCase() || "IN";
 }
 
 export function renderContactEmail({
@@ -30,13 +30,13 @@ export function renderContactEmail({
   label,
   message,
 }: ContactEmailProps): { html: string; text: string } {
-  const safeName = escapeHtml(name)
-  const safeEmail = escapeHtml(email)
-  const safeSubject = escapeHtml(subject)
-  const safeLabel = escapeHtml(label)
-  const safeMessage = escapeHtml(message)
-  const initials = getInitials(name)
-  const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=Re:%20${encodeURIComponent(subject)}`
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeSubject = escapeHtml(subject);
+  const safeLabel = escapeHtml(label);
+  const safeMessage = escapeHtml(message);
+  const initials = getInitials(name);
+  const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=Re:%20${encodeURIComponent(subject)}`;
 
   const html = `
 <!DOCTYPE html>
@@ -152,7 +152,7 @@ export function renderContactEmail({
   </table>
 </body>
 </html>
-`
+`;
 
   const text = `
 New Contact Form Submission - hungnguyen.dev
@@ -165,7 +165,7 @@ ${message}
 
 --------------------------------------------
 Reply directly to this email to respond to ${name}.
-`
+`;
 
-  return { html, text }
+  return { html, text };
 }

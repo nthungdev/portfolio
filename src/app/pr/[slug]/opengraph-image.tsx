@@ -1,27 +1,25 @@
-import { ImageResponse } from 'next/og'
-import { OgFrame } from '@/components/pull-requests/og-frame'
-import { getFeaturedEntry } from '@/components/pull-requests/featured'
+import { ImageResponse } from "next/og";
+import { getFeaturedEntry } from "@/components/pull-requests/featured";
+import { OgFrame } from "@/components/pull-requests/og-frame";
 
-export const alt = 'Pull request case study by Hung Nguyen'
-export const size = { width: 1200, height: 630 }
-export const contentType = 'image/png'
+export const alt = "Pull request case study by Hung Nguyen";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
 
 export default async function Image({
   params,
 }: {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params
-  const entry = getFeaturedEntry(slug)
+  const { slug } = await params;
+  const entry = getFeaturedEntry(slug);
 
   return new ImageResponse(
-    (
-      <OgFrame
-        eyebrow="Pull request · merged"
-        title={entry?.title ?? 'Hung Nguyen'}
-        subtitle={entry?.plain ?? 'Case study'}
-      />
-    ),
-    size
-  )
+    <OgFrame
+      eyebrow="Pull request · merged"
+      title={entry?.title ?? "Hung Nguyen"}
+      subtitle={entry?.plain ?? "Case study"}
+    />,
+    size,
+  );
 }

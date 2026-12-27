@@ -1,63 +1,71 @@
-import { Fragment } from 'react'
-import Link from 'next/link'
-import './plotter.css'
-import about from '@/content/about'
-import timeline from '@/content/timeline'
-import IDS from '@/constants/ids'
-import { latestAtYear } from '@/lib/timeline/format'
-import { TourAvatar, TourButton } from '@/components/tour/tour-launcher'
-import { IssueLink } from './issue-link'
-import { PlotterStage } from './plotter-stage'
+import Link from "next/link";
+import { Fragment } from "react";
+import "./plotter.css";
+import { TourAvatar, TourButton } from "@/components/tour/tour-launcher";
+import IDS from "@/constants/ids";
+import about from "@/content/about";
+import timeline from "@/content/timeline";
+import { latestAtYear } from "@/lib/timeline/format";
+import { IssueLink } from "./issue-link";
+import { PlotterStage } from "./plotter-stage";
 import {
+  type ScrubData,
+  type ScrubEntry,
   stepIndex,
   YEAR_MAX,
   YEAR_MIN,
-  type ScrubData,
-  type ScrubEntry,
-} from './scrub-data'
+} from "./scrub-data";
 
-const PLOT_ONCE_SCRIPT = `try{if(!sessionStorage.getItem('hero-plotted')){sessionStorage.setItem('hero-plotted','1');document.documentElement.setAttribute('data-plot','play')}}catch(e){}`
+const PLOT_ONCE_SCRIPT = `try{if(!sessionStorage.getItem('hero-plotted')){sessionStorage.setItem('hero-plotted','1');document.documentElement.setAttribute('data-plot','play')}}catch(e){}`;
 
 const BUTTON =
-  'inline-flex min-h-11 items-center justify-center rounded border px-4 text-center font-mono text-[13px] font-semibold uppercase tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bp-accent'
-const BUTTON_PRIMARY = `${BUTTON} border-bp-btn bg-bp-btn text-bp-btn-fg`
-const BUTTON_OUTLINE = `${BUTTON} border-bp-line text-bp-ink hover:border-bp-accent`
+  "inline-flex min-h-11 items-center justify-center rounded border px-4 text-center font-mono text-[13px] font-semibold uppercase tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bp-accent";
+const BUTTON_PRIMARY = `${BUTTON} border-bp-btn bg-bp-btn text-bp-btn-fg`;
+const BUTTON_OUTLINE = `${BUTTON} border-bp-line text-bp-ink hover:border-bp-accent`;
 
-const WORDS = ['Hung', 'Nguyen'] as const
+const WORDS = ["Hung", "Nguyen"] as const;
 const H1_CLASS =
-  'font-display text-[clamp(3.5rem,19vw,5rem)] font-bold uppercase leading-none tracking-[0.01em] md:text-[clamp(5rem,11vw,8.5rem)]'
+  "font-display text-[clamp(3.5rem,19vw,5rem)] font-bold uppercase leading-none tracking-[0.01em] md:text-[clamp(5rem,11vw,8.5rem)]";
 
 function buildScrubData(): ScrubData {
-  const entries: ScrubEntry[] = []
-  const indexById = new Map<string, number>()
-  const count = stepIndex(YEAR_MAX) + 1
+  const entries: ScrubEntry[] = [];
+  const indexById = new Map<string, number>();
+  const count = stepIndex(YEAR_MAX) + 1;
   const steps = Array.from({ length: count }, (_, i) => {
-    const entry = latestAtYear(timeline, YEAR_MIN + i / 10)
-    if (!entry) return -1
-    let index = indexById.get(entry.id)
+    const entry = latestAtYear(timeline, YEAR_MIN + i / 10);
+    if (!entry) return -1;
+    let index = indexById.get(entry.id);
     if (index === undefined) {
-      index = entries.length
-      indexById.set(entry.id, index)
+      index = entries.length;
+      indexById.set(entry.id, index);
       entries.push({
         id: entry.id,
         org: entry.org,
         title: entry.title,
         plain: entry.plain,
-      })
+      });
     }
-    return index
-  })
-  return { entries, steps }
+    return index;
+  });
+  return { entries, steps };
 }
 
 function TitleBlock({ rev }: { rev: string }) {
   const cells: { label: string; value: string; span: string }[] = [
-    { label: 'Title', value: `${about.name} · Full-stack engineer`, span: 'col-span-6 sm:col-span-4' },
-    { label: 'Location', value: about.location, span: 'col-span-6 sm:col-span-2' },
-    { label: 'Rev', value: rev, span: 'col-span-3 sm:col-span-2' },
-    { label: 'Sheet', value: '1 / 1', span: 'col-span-3 sm:col-span-2' },
-    { label: 'Status', value: about.status, span: 'col-span-6 sm:col-span-2' },
-  ]
+    {
+      label: "Title",
+      value: `${about.name} · Full-stack engineer`,
+      span: "col-span-6 sm:col-span-4",
+    },
+    {
+      label: "Location",
+      value: about.location,
+      span: "col-span-6 sm:col-span-2",
+    },
+    { label: "Rev", value: rev, span: "col-span-3 sm:col-span-2" },
+    { label: "Sheet", value: "1 / 1", span: "col-span-3 sm:col-span-2" },
+    { label: "Status", value: about.status, span: "col-span-6 sm:col-span-2" },
+  ];
   return (
     <dl className="grid h-fit min-w-0 grid-cols-6 gap-px border border-bp-line bg-bp-line">
       {cells.map(({ label, value, span }) => (
@@ -65,16 +73,18 @@ function TitleBlock({ rev }: { rev: string }) {
           <dt className="font-mono text-[11px] uppercase tracking-wider text-bp-muted">
             {label}
           </dt>
-          <dd className="mt-1 break-words font-mono text-sm text-bp-ink">{value}</dd>
+          <dd className="mt-1 break-words font-mono text-sm text-bp-ink">
+            {value}
+          </dd>
         </div>
       ))}
     </dl>
-  )
+  );
 }
 
 export function PlotterHero({ tourGroupIds }: { tourGroupIds: string[] }) {
-  const now = new Date()
-  const rev = `${now.getUTCFullYear()}.${String(now.getUTCMonth() + 1).padStart(2, '0')}`
+  const now = new Date();
+  const rev = `${now.getUTCFullYear()}.${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 
   return (
     <section
@@ -82,14 +92,17 @@ export function PlotterHero({ tourGroupIds }: { tourGroupIds: string[] }) {
       aria-label="Introduction"
       className="hero-fade relative overflow-hidden bg-bp-bg text-bp-ink"
     >
-      <script dangerouslySetInnerHTML={{ __html: PLOT_ONCE_SCRIPT }} />
-      <PlotterStage data={buildScrubData()} titleBlock={<TitleBlock rev={rev} />}>
+      <script>{PLOT_ONCE_SCRIPT}</script>
+      <PlotterStage
+        data={buildScrubData()}
+        titleBlock={<TitleBlock rev={rev} />}
+      >
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           <div className="relative">
             <h1 className={`plot-h1 text-bp-ink ${H1_CLASS}`}>
               {WORDS.map((word, i) => (
                 <Fragment key={word}>
-                  {i > 0 ? ' ' : null}
+                  {i > 0 ? " " : null}
                   <span className="block md:inline-block">{word}</span>
                 </Fragment>
               ))}
@@ -100,7 +113,7 @@ export function PlotterHero({ tourGroupIds }: { tourGroupIds: string[] }) {
             >
               {WORDS.map((word, i) => (
                 <Fragment key={word}>
-                  {i > 0 ? ' ' : null}
+                  {i > 0 ? " " : null}
                   <span className="relative block md:inline-block">
                     {word}
                     <svg
@@ -140,5 +153,5 @@ export function PlotterHero({ tourGroupIds }: { tourGroupIds: string[] }) {
         </div>
       </PlotterStage>
     </section>
-  )
+  );
 }

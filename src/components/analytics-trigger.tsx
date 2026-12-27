@@ -1,12 +1,12 @@
-'use client'
+"use client";
 
-import { createFirebaseApp } from '@/utils/firebase'
-import { useEffect } from 'react'
+import { useEffect } from "react";
+import { createFirebaseApp } from "@/utils/firebase";
 
 export default function AnalyticsTrigger() {
   useEffect(() => {
-    void createFirebaseApp()
-  }, [])
+    void createFirebaseApp();
+  }, []);
 
-  return <div className="hidden"></div>
+  return <div className="hidden"></div>;
 }

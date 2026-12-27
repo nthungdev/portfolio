@@ -90,7 +90,7 @@
 }
 
 body {
-  @apply bg-bp-bg text-bp-ink font-sans;
+  @apply bg-bp-bg font-sans text-bp-ink;
 }
 
 html {
@@ -164,7 +164,8 @@ html {
   --line: 1px;
   --color: rgba(255, 255, 255, 0.2);
 
-  background-image: linear-gradient(
+  background-image:
+    linear-gradient(
       -90deg,
       transparent calc(var(--gap) - var(--line)),
       var(--color) calc(var(--gap) - var(--line) + 1px),
@@ -179,7 +180,6 @@ html {
   background-size: var(--gap) var(--gap);
 }
 
-
 .background-animation {
   background: linear-gradient(270deg, #004b94, #001e3a);
   background-size: 400% 400%;
@@ -191,24 +191,48 @@ html {
 }
 
 @-webkit-keyframes BackgroundAnimation {
-  0%{background-position:0% 50%}
-  50%{background-position:100% 50%}
-  100%{background-position:0% 50%}
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 @-moz-keyframes BackgroundAnimation {
-  0%{background-position:0% 50%}
-  50%{background-position:100% 50%}
-  100%{background-position:0% 50%}
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 @-o-keyframes BackgroundAnimation {
-  0%{background-position:0% 50%}
-  50%{background-position:100% 50%}
-  100%{background-position:0% 50%}
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 @keyframes BackgroundAnimation {
-  0%{background-position:0% 50%}
-  50%{background-position:100% 50%}
-  100%{background-position:0% 50%}
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 /* Career log: hovering a branch row dims every other branch in the graph. */
 [data-graph-focus] [data-b] {

@@ -1,110 +1,112 @@
-'use client'
+"use client";
 
-import { useCallback, useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import { TIMELINE_OPEN_EVENT, TOUR_OPEN_EVENT } from '@/constants/ids'
-import type { TourOpenDetail } from '@/constants/ids'
-import { useSeenGroups } from '@/components/tour/tour-seen'
-import { FOCUS_RING } from './lanes'
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSeenGroups } from "@/components/tour/tour-seen";
+import type { TourOpenDetail } from "@/constants/ids";
+import { TIMELINE_OPEN_EVENT, TOUR_OPEN_EVENT } from "@/constants/ids";
+import { FOCUS_RING } from "./lanes";
 
-type View = 'log' | 'machine'
+type View = "log" | "machine";
 
-const STORAGE_KEY = 'timeline:view'
-const PHONE_QUERY = '(max-width: 767px)'
-const STORY_BUTTON_ID = 'view-switch-story'
+const STORAGE_KEY = "timeline:view";
+const PHONE_QUERY = "(max-width: 767px)";
+const STORY_BUTTON_ID = "view-switch-story";
 
 const VIEWS: readonly { value: View; label: string }[] = [
-  { value: 'log', label: 'Commit log' },
-  { value: 'machine', label: 'Time Machine' },
-]
+  { value: "log", label: "Commit log" },
+  { value: "machine", label: "Time Machine" },
+];
 
 const BUTTON =
-  'inline-flex items-center gap-2 rounded px-3 py-1.5 font-mono text-sm transition-colors duration-150 motion-reduce:transition-none'
+  "inline-flex items-center gap-2 rounded px-3 py-1.5 font-mono text-sm transition-colors duration-150 motion-reduce:transition-none";
 
 function readStored(): View | null {
   try {
-    const value = window.localStorage.getItem(STORAGE_KEY)
-    if (value === 'plain') return 'machine'
-    return value === 'log' || value === 'machine' ? value : null
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    if (value === "plain") return "machine";
+    return value === "log" || value === "machine" ? value : null;
   } catch {
-    return null
+    return null;
   }
 }
 
 interface ViewSwitchProps {
-  log: ReactNode
-  machine: ReactNode
+  log: ReactNode;
+  machine: ReactNode;
 }
 
 export function ViewSwitch({ log, machine }: ViewSwitchProps) {
-  const [view, setView] = useState<View>('log')
-  const [phone, setPhone] = useState(false)
-  const seen = useSeenGroups().size > 0
+  const [view, setView] = useState<View>("log");
+  const [phone, setPhone] = useState(false);
+  const seen = useSeenGroups().size > 0;
 
   useEffect(() => {
-    const query = window.matchMedia(PHONE_QUERY)
-    const onChange = () => setPhone(query.matches)
-    onChange()
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
+    const query = window.matchMedia(PHONE_QUERY);
+    const onChange = () => setPhone(query.matches);
+    onChange();
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
-      const { hash } = window.location
-      if (hash === '#plain' || hash === '#machine') {
-        setView('machine')
-        document.getElementById('log')?.scrollIntoView({ block: 'start' })
-      } else if (hash.startsWith('#c-')) {
-        setView('log')
+      const { hash } = window.location;
+      if (hash === "#plain" || hash === "#machine") {
+        setView("machine");
+        document.getElementById("log")?.scrollIntoView({ block: "start" });
+      } else if (hash.startsWith("#c-")) {
+        setView("log");
       }
-    }
-    const { hash } = window.location
-    if (hash === '#plain' || hash === '#machine' || hash.startsWith('#c-')) onHash()
+    };
+    const { hash } = window.location;
+    if (hash === "#plain" || hash === "#machine" || hash.startsWith("#c-"))
+      onHash();
     else {
-      const stored = readStored()
-      if (stored) setView(stored)
+      const stored = readStored();
+      if (stored) setView(stored);
     }
-    const onOpen = () => setView('log')
-    window.addEventListener('hashchange', onHash)
-    window.addEventListener(TIMELINE_OPEN_EVENT, onOpen)
+    const onOpen = () => setView("log");
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener(TIMELINE_OPEN_EVENT, onOpen);
     return () => {
-      window.removeEventListener('hashchange', onHash)
-      window.removeEventListener(TIMELINE_OPEN_EVENT, onOpen)
-    }
-  }, [])
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener(TIMELINE_OPEN_EVENT, onOpen);
+    };
+  }, []);
 
   const choose = useCallback((next: View) => {
-    setView(next)
+    setView(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, next)
+      window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Storage unavailable; the choice just won't persist.
     }
-  }, [])
+  }, []);
 
   const openTour = useCallback(() => {
     window.dispatchEvent(
       new CustomEvent<TourOpenDetail>(TOUR_OPEN_EVENT, {
-        detail: { group: 'career', originId: STORY_BUTTON_ID },
-      })
-    )
-  }, [])
+        detail: { group: "career", originId: STORY_BUTTON_ID },
+      }),
+    );
+  }, []);
 
-  const shown: View = phone ? 'log' : view
+  const shown: View = phone ? "log" : view;
 
   return (
     <div>
-      <div
-        role="group"
+      <fieldset
         aria-label="Timeline view"
-        className="mb-6 inline-flex rounded border border-bp-line p-0.5"
+        className="m-0 mb-6 inline-flex rounded border border-bp-line p-0.5"
       >
         {VIEWS.map(({ value, label }) => {
           const className = `${BUTTON} ${FOCUS_RING} ${
-            shown === value ? 'bg-bp-btn text-bp-btn-fg' : 'text-bp-muted hover:text-bp-ink'
-          }`
-          if (value === 'machine' && phone) {
+            shown === value
+              ? "bg-bp-btn text-bp-btn-fg"
+              : "text-bp-muted hover:text-bp-ink"
+          }`;
+          if (value === "machine" && phone) {
             return (
               <button
                 key={value}
@@ -115,16 +117,16 @@ export function ViewSwitch({ log, machine }: ViewSwitchProps) {
               >
                 <span
                   aria-hidden="true"
-                  className={`inline-block h-4 w-4 rounded-full ${seen ? '' : 'story-ring-pulse'}`}
+                  className={`inline-block h-4 w-4 rounded-full ${seen ? "" : "story-ring-pulse"}`}
                   style={{
                     background:
-                      'conic-gradient(var(--branch-1), var(--bp-accent), var(--lane-edu), var(--branch-1))',
-                    mask: 'radial-gradient(circle, transparent 4px, #000 5px)',
+                      "conic-gradient(var(--branch-1), var(--bp-accent), var(--lane-edu), var(--branch-1))",
+                    mask: "radial-gradient(circle, transparent 4px, #000 5px)",
                   }}
                 />
                 Story
               </button>
-            )
+            );
           }
           return (
             <button
@@ -136,11 +138,11 @@ export function ViewSwitch({ log, machine }: ViewSwitchProps) {
             >
               {label}
             </button>
-          )
+          );
         })}
-      </div>
-      <div hidden={shown !== 'log'}>{log}</div>
-      {!phone && <div hidden={shown !== 'machine'}>{machine}</div>}
+      </fieldset>
+      <div hidden={shown !== "log"}>{log}</div>
+      {!phone && <div hidden={shown !== "machine"}>{machine}</div>}
     </div>
-  )
+  );
 }

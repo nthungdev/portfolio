@@ -75,10 +75,9 @@ export default function ThemeToggle() {
           )}
         </svg>
       </button>
-      <div
-        role="group"
+      <fieldset
         aria-label="Color theme"
-        className="hidden rounded border border-bp-line font-mono text-xs sm:inline-flex"
+        className="m-0 hidden rounded border border-bp-line p-0 font-mono text-xs sm:inline-flex"
       >
         {OPTIONS.map((option) => (
           <button
@@ -86,12 +85,12 @@ export default function ThemeToggle() {
             type="button"
             aria-pressed={choice === option}
             onClick={() => choose(option)}
-            className="px-2.5 py-1 uppercase tracking-wide text-bp-muted transition-colors duration-150 aria-pressed:bg-bp-accent aria-pressed:text-bp-bg hover:text-bp-ink"
+            className="px-2.5 py-1 uppercase tracking-wide text-bp-muted transition-colors duration-150 hover:text-bp-ink aria-pressed:bg-bp-accent aria-pressed:text-bp-bg"
           >
             {option}
           </button>
         ))}
-      </div>
+      </fieldset>
     </>
   );
 }

@@ -1,12 +1,12 @@
-import IDS from '@/constants/ids'
-import highlights from '@/content/highlights'
+import IDS from "@/constants/ids";
+import highlights from "@/content/highlights";
 
 const COLORS = [
-  'var(--lane-work)',
-  'var(--lane-work)',
-  'var(--lane-proj)',
-  'var(--lane-com)',
-] as const
+  "var(--lane-work)",
+  "var(--lane-work)",
+  "var(--lane-proj)",
+  "var(--lane-com)",
+] as const;
 
 export function HighlightsStrip() {
   return (
@@ -24,11 +24,15 @@ export function HighlightsStrip() {
             >
               {item.value}
             </strong>
-            <p className="mt-2 text-sm text-bp-ink md:text-base">{item.label}</p>
-            <p className="mt-1 font-mono text-xs text-bp-muted">{item.source}</p>
+            <p className="mt-2 text-sm text-bp-ink md:text-base">
+              {item.label}
+            </p>
+            <p className="mt-1 font-mono text-xs text-bp-muted">
+              {item.source}
+            </p>
           </li>
         ))}
       </ul>
     </section>
-  )
+  );
 }
