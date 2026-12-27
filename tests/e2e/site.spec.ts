@@ -101,6 +101,31 @@ test('/pr/vnb renders and /pr/nope is 404', async ({ page }) => {
   expect(bad?.status()).toBe(404)
 })
 
+test('/sitemap.xml lists only pages that load', async ({ request }) => {
+  const res = await request.get('/sitemap.xml')
+  expect(res.status()).toBe(200)
+  const urls = [...(await res.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]))
+  const paths = urls.map((u) => u.pathname)
+  expect(paths).toEqual(expect.arrayContaining(['/', '/resume', '/pr/vnb']))
+  expect(new Set(urls.map((u) => u.origin)).size).toBe(1)
+  for (const path of paths) expect((await request.get(path)).status(), path).toBe(200)
+})
+
+test('home has its own canonical URL and /resume does not inherit it', async ({ page }) => {
+  await page.goto('/')
+  const canonical = page.locator('link[rel="canonical"]')
+  await expect(canonical).toHaveCount(1)
+  const href = await canonical.getAttribute('href')
+  expect(new URL(href ?? '').pathname).toBe('/')
+  await page.goto('/resume')
+  await expect(canonical).toHaveCount(0)
+})
+
+test('the sample contact email is not public', async ({ request }) => {
+  for (const path of ['/email-preview', '/email-preview.html'])
+    expect((await request.get(path)).status(), path).toBe(404)
+})
+
 test('/resume renders without a phone number', async ({ page }) => {
   const res = await page.goto('/resume')
   expect(res?.status()).toBe(200)
