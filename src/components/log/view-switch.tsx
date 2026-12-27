@@ -2,18 +2,24 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { TIMELINE_OPEN_EVENT } from '@/constants/ids'
+import { TIMELINE_OPEN_EVENT, TOUR_OPEN_EVENT } from '@/constants/ids'
+import type { TourOpenDetail } from '@/constants/ids'
+import { useSeenGroups } from '@/components/tour/tour-seen'
 import { FOCUS_RING } from './lanes'
 
 type View = 'log' | 'machine'
 
 const STORAGE_KEY = 'timeline:view'
 const PHONE_QUERY = '(max-width: 767px)'
+const STORY_BUTTON_ID = 'view-switch-story'
 
 const VIEWS: readonly { value: View; label: string }[] = [
   { value: 'log', label: 'Commit log' },
   { value: 'machine', label: 'Time Machine' },
 ]
+
+const BUTTON =
+  'inline-flex items-center gap-2 rounded px-3 py-1.5 font-mono text-sm transition-colors duration-150 motion-reduce:transition-none'
 
 function readStored(): View | null {
   try {
@@ -33,6 +39,7 @@ interface ViewSwitchProps {
 export function ViewSwitch({ log, machine }: ViewSwitchProps) {
   const [view, setView] = useState<View>('log')
   const [phone, setPhone] = useState(false)
+  const seen = useSeenGroups().size > 0
 
   useEffect(() => {
     const query = window.matchMedia(PHONE_QUERY)
@@ -76,32 +83,62 @@ export function ViewSwitch({ log, machine }: ViewSwitchProps) {
     }
   }, [])
 
-  // The Time Machine needs a wide screen; phones get the log only.
+  const openTour = useCallback(() => {
+    window.dispatchEvent(
+      new CustomEvent<TourOpenDetail>(TOUR_OPEN_EVENT, {
+        detail: { group: 'career', originId: STORY_BUTTON_ID },
+      })
+    )
+  }, [])
+
   const shown: View = phone ? 'log' : view
 
   return (
     <div>
-      {!phone && (
-        <div
-          role="group"
-          aria-label="Timeline view"
-          className="mb-6 inline-flex rounded border border-bp-line p-0.5"
-        >
-          {VIEWS.map(({ value, label }) => (
+      <div
+        role="group"
+        aria-label="Timeline view"
+        className="mb-6 inline-flex rounded border border-bp-line p-0.5"
+      >
+        {VIEWS.map(({ value, label }) => {
+          const className = `${BUTTON} ${FOCUS_RING} ${
+            shown === value ? 'bg-bp-btn text-bp-btn-fg' : 'text-bp-muted hover:text-bp-ink'
+          }`
+          if (value === 'machine' && phone) {
+            return (
+              <button
+                key={value}
+                id={STORY_BUTTON_ID}
+                type="button"
+                onClick={openTour}
+                className={`${BUTTON} ${FOCUS_RING} text-bp-muted hover:text-bp-ink`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-4 w-4 rounded-full ${seen ? '' : 'story-ring-pulse'}`}
+                  style={{
+                    background:
+                      'conic-gradient(var(--branch-1), var(--bp-accent), var(--lane-edu), var(--branch-1))',
+                    mask: 'radial-gradient(circle, transparent 4px, #000 5px)',
+                  }}
+                />
+                Story
+              </button>
+            )
+          }
+          return (
             <button
               key={value}
               type="button"
               aria-pressed={shown === value}
               onClick={() => choose(value)}
-              className={`rounded px-3 py-1.5 font-mono text-sm transition-colors duration-150 motion-reduce:transition-none ${FOCUS_RING} ${
-                shown === value ? 'bg-bp-btn text-bp-btn-fg' : 'text-bp-muted hover:text-bp-ink'
-              }`}
+              className={className}
             >
               {label}
             </button>
-          ))}
-        </div>
-      )}
+          )
+        })}
+      </div>
       <div hidden={shown !== 'log'}>{log}</div>
       {!phone && <div hidden={shown !== 'machine'}>{machine}</div>}
     </div>
