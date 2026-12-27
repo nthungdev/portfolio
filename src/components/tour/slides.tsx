@@ -21,6 +21,11 @@ import {
   terminalDelays,
 } from "@/lib/tour/build-tour";
 import { iconSegments } from "@/lib/tour/icons";
+import {
+  createPausableTimeoutState,
+  deductElapsedTime,
+  syncPausableTimeoutState,
+} from "./pausable-timeout";
 
 /** Consumes a tap or arrow key inside the slide; returns false to let the slide change. */
 export type Stepper = (dir: 1 | -1) => boolean;
@@ -101,32 +106,23 @@ function usePausableTimeout(
   resetKey: unknown = 0,
 ): void {
   const fire = useRef(onFire);
-  const remaining = useRef(ms);
-  const fired = useRef(false);
-  const prev = useRef({ ms, resetKey });
+  const state = useRef(createPausableTimeoutState(ms, resetKey));
 
   useEffect(() => {
     fire.current = onFire;
   });
 
   useEffect(() => {
-    if (prev.current.ms !== ms || prev.current.resetKey !== resetKey) {
-      prev.current = { ms, resetKey };
-      remaining.current = ms;
-      fired.current = false;
-    }
-    if (!run || fired.current) return;
+    syncPausableTimeoutState(state.current, ms, resetKey);
+    if (!run || state.current.fired) return;
     const started = performance.now();
     const timer = window.setTimeout(() => {
-      fired.current = true;
+      state.current.fired = true;
       fire.current();
-    }, remaining.current);
+    }, state.current.remaining);
     return () => {
       window.clearTimeout(timer);
-      remaining.current = Math.max(
-        0,
-        remaining.current - (performance.now() - started),
-      );
+      deductElapsedTime(state.current, performance.now() - started);
     };
   }, [run, ms, resetKey]);
 }
@@ -1181,6 +1177,14 @@ function Swipe({
       ctaRef.current?.focus({ preventScroll: true });
   }, [done]);
 
+  useEffect(() => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    const onKeyDown = () => setTouched(true);
+    deck.addEventListener("keydown", onKeyDown);
+    return () => deck.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const decide = (dir: 1 | -1) => {
     if (leaving || done || !env.active) return;
     const card = cards[index];
@@ -1319,7 +1323,6 @@ function Swipe({
           <button
             type="button"
             aria-label="Skip"
-            onKeyDown={() => setTouched(true)}
             onClick={() => {
               setTouched(true);
               decide(-1);
@@ -1330,7 +1333,6 @@ function Swipe({
           <button
             type="button"
             aria-label="Interested"
-            onKeyDown={() => setTouched(true)}
             onClick={() => {
               setTouched(true);
               decide(1);
