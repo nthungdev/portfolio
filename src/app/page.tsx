@@ -1,17 +1,36 @@
-import LandingSection from "@/components/landing-section";
-import ExpertiseSection from "@/components/expertise-section";
-import ExperienceSection from "@/components/experience-section";
-import ProjectsSection from "@/components/projects-section";
-import ContactSection from "@/components/contact-section";
+import { PlotterHero } from '@/components/hero/plotter-hero'
+import { HighlightsStrip } from '@/components/highlights-strip'
+import { TimelineSection } from '@/components/timeline-section'
+import { PullRequests } from '@/components/pull-requests/pull-requests'
+import Dependencies from '@/components/dependencies/dependencies'
+import ContactSection from '@/components/contact/contact-section'
+import { TourDialog } from '@/components/tour/tour-dialog'
+import about from '@/content/about'
+import highlights from '@/content/highlights'
+import skills from '@/content/skills'
+import timeline from '@/content/timeline'
+import tour from '@/content/tour'
+import { buildTour } from '@/lib/tour/build-tour'
 
 export default function Home() {
+  const groups = buildTour({
+    about,
+    timeline,
+    highlights,
+    skills,
+    copy: tour,
+    portrait: '/me.jpg',
+  })
+
   return (
-    <div className="background-animation bg-gray-800 overflow-hidden">
-      <LandingSection />
-      <ExpertiseSection />
-      <ExperienceSection />
-      <ProjectsSection />
+    <main id="main">
+      <PlotterHero tourGroupIds={groups.map((g) => g.id)} />
+      <HighlightsStrip />
+      <TimelineSection />
+      <PullRequests />
+      <Dependencies />
       <ContactSection />
-    </div>
-  );
+      <TourDialog groups={groups} />
+    </main>
+  )
 }
