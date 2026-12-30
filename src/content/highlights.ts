@@ -9,7 +9,7 @@ export interface Highlight {
 const highlights: Highlight[] = [
   {
     value: "100,000+",
-    label: "people used the mobile app I led",
+    label: "people used the mobile app I took ownership of",
     source: "Holler, 2021–2023",
   },
   {
@@ -21,7 +21,7 @@ const highlights: Highlight[] = [
   {
     value: "100+",
     label: "students tracked their campus shuttle live",
-    source: "Shuttler, 2018",
+    source: "Shuttler, 2018–2020",
   },
   {
     value: "10+",

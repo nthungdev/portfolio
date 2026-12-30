@@ -20,7 +20,7 @@ Site content lives in typed modules under [`src/content/`](src/content/), so upd
 - [`timeline.ts`](src/content/timeline.ts): jobs, education and projects. The comment at the top of the file explains the fields.
 - [`tour.ts`](src/content/tour.ts): tour copy that doesn't come from the other files
 
-The resume PDF is [`public/hung-nguyen-resume.pdf`](public/hung-nguyen-resume.pdf). To update it, run `make public` in the private `cv` repo and copy `build/public/Hung_Nguyen_CV.pdf` over it. Don't use the PDF from plain `make`. That one has private contact details.
+The resume PDF is [`public/hung-nguyen-resume.pdf`](public/hung-nguyen-resume.pdf). To update it, run `make resume` in the private `cv` repo and copy `build/resume/Hung_Nguyen_Resume.pdf` over it. Don't use the PDF from plain `make`. That one is the CV, with private contact details.
 
 Timeline entries with `draft: true` show up in development but not in production builds. Entries with `featured` get a case study page.
 

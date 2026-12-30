@@ -88,12 +88,12 @@ describe("buildTour with real content", () => {
     }
   });
 
-  it("Career opens with the quiz, then 14 roles newest first, then the flip card", () => {
+  it("Career opens with the quiz, then 12 roles newest first, then the flip card", () => {
     const { slides } = byId("career");
     expect(slides[0].kind).toBe("quiz");
     expect(must(slides.at(-1), "last career slide").kind).toBe("flip");
     const roles = slides.slice(1, -1);
-    expect(roles).toHaveLength(14);
+    expect(roles).toHaveLength(12);
     expect(roles.every((s) => s.kind === "role")).toBe(true);
     const starts = roles.map(
       (s) =>
@@ -770,7 +770,6 @@ describe("new slide kinds: keys and durations", () => {
   it("real content: Now is ongoing roles, slider, terminal; Built ends with swipe; Career ends with flip", () => {
     const groups = buildTour(input);
     expect(groupOf(groups, "now").slides.map((s) => s.kind)).toEqual([
-      "role",
       "role",
       "slider",
       "terminal",
