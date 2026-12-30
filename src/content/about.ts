@@ -19,8 +19,8 @@ const about = {
       Icon: BsLinkedin,
     },
   ],
-  resumeEmbedUrl:
-    "https://drive.google.com/file/d/1UaSrz4VjJVFllAHXbCqbTCuEivTEkypl/preview",
+  /** File in `public/`. */
+  resumePdf: "/hung-nguyen-resume.pdf",
 };
 
 export default about;

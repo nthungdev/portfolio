@@ -14,11 +14,13 @@ The code on `main` shows my career as a git commit log:
 
 Site content lives in typed modules under [`src/content/`](src/content/), so updating the site doesn't require touching components.
 
-- [`about.ts`](src/content/about.ts): name, title, location, email, social links and resume PDF link
+- [`about.ts`](src/content/about.ts): name, title, location, email, social links and resume PDF path
 - [`highlights.ts`](src/content/highlights.ts): the headline numbers
 - [`skills.ts`](src/content/skills.ts): skills, grouped by layer
 - [`timeline.ts`](src/content/timeline.ts): jobs, education and projects. The comment at the top of the file explains the fields.
 - [`tour.ts`](src/content/tour.ts): tour copy that doesn't come from the other files
+
+The resume PDF is [`public/hung-nguyen-resume.pdf`](public/hung-nguyen-resume.pdf). To update it, run `make public` in the private `cv` repo and copy `build/public/Hung_Nguyen_CV.pdf` over it. Don't use the PDF from plain `make`. That one has private contact details.
 
 Timeline entries with `draft: true` show up in development but not in production builds. Entries with `featured` get a case study page.
 

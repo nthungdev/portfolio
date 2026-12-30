@@ -231,6 +231,18 @@ test("/resume renders without a phone number", async ({ page }) => {
   expect(text).not.toMatch(/\+\d[\d\s().-]{8,}/);
 });
 
+test("/resume links to a PDF hosted on the site", async ({ page, request }) => {
+  await page.goto("/resume");
+  const href = await page
+    .getByRole("link", { name: /Download PDF/ })
+    .getAttribute("href");
+  expect(href).toMatch(/^\/[\w-]+\.pdf$/);
+  const res = await request.get(href as string);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("application/pdf");
+  expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
 test("no horizontal overflow at 375px on /", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
