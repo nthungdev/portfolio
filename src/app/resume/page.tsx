@@ -124,7 +124,7 @@ export default function ResumePage() {
           </p>
           <p className="mt-2 flex flex-wrap gap-3 print:hidden">
             <a
-              href={about.resumeEmbedUrl}
+              href={about.resumePdf}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded bg-bp-btn px-4 py-2 font-mono text-sm font-semibold uppercase tracking-wide text-bp-btn-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bp-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bp-surface"
