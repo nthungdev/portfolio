@@ -264,11 +264,11 @@ const timeline: TimelineEntry[] = [
       icon: "phone",
       quiz: {
         question:
-          "Quick one before we start. How many people used the mobile app I led at Holler?",
+          "Quick one before we start. How many people used the mobile app I took ownership of at Holler?",
         options: ["10,000", "50,000", "100,000+"],
         answer: 2,
         reveal: { value: 100000, suffix: "+" },
-        caption: "App Store users, from a cross-platform app I led to launch.",
+        caption: "App Store users of a cross-platform React Native app.",
       },
     },
     lane: "work",
@@ -278,14 +278,15 @@ const timeline: TimelineEntry[] = [
     end: "2023-06",
     diff: {
       add: [
-        "Led development and launch of a cross-platform mobile app that passed 100,000 App Store users",
+        "Took ownership of a cross-platform React Native app with more than 100,000 App Store users",
         "Added social sign-in, lifting sign-up rates by 150%",
         "Raised automated test coverage above 80%",
         "Built 4 prototype apps in 9 months to test new product ideas",
         "Primary code reviewer for the team; mentored other engineers",
       ],
     },
-    plain: "I led a mobile app that more than 100,000 people downloaded.",
+    plain:
+      "I took ownership of a mobile app with more than 100,000 App Store users.",
     stack: ["React Native", "Firebase", "Authentication", "Testing"],
     links: [],
   },
