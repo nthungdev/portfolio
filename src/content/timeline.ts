@@ -100,26 +100,6 @@ const timeline: TimelineEntry[] = [
     links: [],
   },
   {
-    id: "crafinity",
-    story: { icon: "shop" },
-    lane: "work",
-    title: "Software Engineer",
-    org: "Crafinity",
-    start: "2026-01",
-    end: null,
-    diff: {
-      add: [
-        "Build the listing-management system that syncs listings, prices and sales across the Shopify and Etsy storefronts",
-        "Move order processing off Airtable and Apps Script onto a dedicated backend and database",
-        "Ship product-personalization sync across sales platforms",
-      ],
-    },
-    plain:
-      "I help a handmade-goods shop keep its Shopify and Etsy stores and orders in sync.",
-    stack: ["Shopify", "Etsy", "Node.js", "TypeScript", "PostgreSQL"],
-    links: [],
-  },
-  {
     id: "venera",
     story: { icon: "chat" },
     lane: "work",
@@ -171,7 +151,7 @@ const timeline: TimelineEntry[] = [
     story: { icon: "cap" },
     lane: "education",
     title: "M.S. Computer Science",
-    org: "Binghamton University",
+    org: "State University of New York at Binghamton",
     start: "2023-08",
     end: "2024-12",
     diff: {
@@ -199,7 +179,7 @@ const timeline: TimelineEntry[] = [
     story: { icon: "chart" },
     lane: "work",
     title: "Research Assistant",
-    org: "SUNY Binghamton",
+    org: "State University of New York at Binghamton",
     start: "2024-05",
     end: "2024-08",
     diff: {
@@ -279,24 +259,6 @@ const timeline: TimelineEntry[] = [
     },
   },
   {
-    id: "crater",
-    story: { icon: "camera" },
-    lane: "work",
-    title: "Software Engineer",
-    org: "Crater",
-    start: "2023-01",
-    end: "2023-06",
-    diff: {
-      add: [
-        "Built features for a social media app for creators",
-        "Worked across the product with design and engineering teammates",
-      ],
-    },
-    plain: "I worked on a social media app made for creators.",
-    stack: [],
-    links: [],
-  },
-  {
     id: "holler",
     story: {
       icon: "phone",
@@ -311,7 +273,7 @@ const timeline: TimelineEntry[] = [
     },
     lane: "work",
     title: "Software Engineer",
-    org: "Holler Technologies",
+    org: "Holler Technologies, Inc.",
     start: "2021-06",
     end: "2023-06",
     diff: {
@@ -324,7 +286,7 @@ const timeline: TimelineEntry[] = [
       ],
     },
     plain: "I led a mobile app that more than 100,000 people downloaded.",
-    stack: ["Flutter", "Firebase", "Authentication", "Testing"],
+    stack: ["React Native", "Firebase", "Authentication", "Testing"],
     links: [],
   },
   {
@@ -350,8 +312,8 @@ const timeline: TimelineEntry[] = [
     story: { icon: "cap" },
     lane: "education",
     title: "B.S. Computer Science",
-    org: "SUNY Plattsburgh",
-    start: "2016-09",
+    org: "State University of New York at Plattsburgh",
+    start: "2016-08",
     end: "2020-05",
     diff: { add: ["Graduated May 2020"] },
     plain: "I earned a bachelor's degree in computer science.",
@@ -362,9 +324,10 @@ const timeline: TimelineEntry[] = [
     id: "ta",
     story: { icon: "board" },
     lane: "education",
-    title: "Teaching Assistant",
-    org: "SUNY Plattsburgh, Intro to Programming",
-    start: "2019-09",
+    title: "Teaching Assistant, Introduction to Programming",
+    org: "State University of New York at Plattsburgh",
+    start: "2018-09",
+    end: "2019-12",
     diff: {
       add: [
         "Held office hours and assisted students during lab sessions for Introduction to Programming",
@@ -380,7 +343,7 @@ const timeline: TimelineEntry[] = [
     lane: "work",
     title: "Software Engineer",
     org: "American Scholar Group",
-    start: "2019-09",
+    start: "2020-09",
     end: "2021-05",
     diff: {
       add: [
@@ -397,7 +360,7 @@ const timeline: TimelineEntry[] = [
     id: "copart",
     story: { icon: "key" },
     lane: "work",
-    title: "Software Engineering Intern",
+    title: "Software Engineer Intern",
     org: "Copart",
     start: "2019-05",
     end: "2019-08",
@@ -415,7 +378,7 @@ const timeline: TimelineEntry[] = [
     id: "ergon",
     story: { icon: "layout" },
     lane: "work",
-    title: "Full Stack Developer",
+    title: "Mobile and Full Stack Developer",
     org: "Ergon Training",
     start: "2019-04",
     end: "2021-06",
@@ -434,8 +397,8 @@ const timeline: TimelineEntry[] = [
     id: "ra",
     story: { icon: "home" },
     lane: "education",
-    title: "Resident Assistant",
-    org: "SUNY Plattsburgh",
+    title: "Community Advocate and Resident Assistant",
+    org: "State University of New York at Plattsburgh",
     start: "2019-01",
     end: "2019-12",
     diff: {
@@ -471,6 +434,7 @@ const timeline: TimelineEntry[] = [
     title: "Shuttler",
     org: "Coding Hub",
     start: "2018-10",
+    end: "2020-02",
     diff: {
       add: [
         "Live shuttle tracking that helped 100+ SUNY Plattsburgh students stop missing pickups in bad weather",
@@ -495,8 +459,8 @@ const timeline: TimelineEntry[] = [
     id: "codinghub",
     story: { icon: "people" },
     lane: "education",
-    title: "Co-founder & Tech Lead",
-    org: "Coding Hub",
+    title: "Co-Founder and Mobile Tech Lead",
+    org: "Coding Hub, SUNY Plattsburgh",
     start: "2018-09",
     end: "2020-05",
     diff: {

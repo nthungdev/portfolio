@@ -71,7 +71,7 @@ test("slider: ArrowRight moves the range value, not the slide", async ({
 }) => {
   const dialog = await openGroup(page, "Now");
   await pause(page);
-  await goToSlide(page, "Now", 3);
+  await goToSlide(page, "Now", 2);
   const position = await dialog.locator(".tour-grp").textContent();
   const range = dialog.getByRole("slider");
   await expect(range).toHaveValue("0");
@@ -179,7 +179,7 @@ test.describe("reduced motion", () => {
 
   test("terminal shows every line immediately", async ({ page }) => {
     const dialog = await openGroup(page, "Now");
-    await goToSlide(page, "Now", 4);
+    await goToSlide(page, "Now", 3);
     const outputs = dialog.locator(".tour-term-out");
     await expect(outputs).toHaveCount(4);
     await expect(outputs.last()).toBeVisible();
@@ -265,7 +265,7 @@ test.describe("tour on a phone", () => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     const dialog = await openGroup(page, "Now");
-    await goToSlide(page, "Now", 4);
+    await goToSlide(page, "Now", 3);
     await expect(dialog.locator(".tour-term")).toBeVisible();
     await noHorizontalOverflow(page);
   });

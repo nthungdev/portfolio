@@ -21,7 +21,7 @@ const highlights: Highlight[] = [
   {
     value: "100+",
     label: "students tracked their campus shuttle live",
-    source: "Shuttler, 2018",
+    source: "Shuttler, 2018–2020",
   },
   {
     value: "10+",

@@ -50,7 +50,7 @@ export function CommitLog({ layout }: { layout: GraphLayout }) {
       </ul>
       <p className="mt-4 text-sm text-bp-muted">
         Each role or degree is a branch off main that merges back when it ends.
-        Projects are commits on main. Hover a row to trace its branch.
+        Most projects are commits on main. Hover a row to trace its branch.
       </p>
     </LogControls>
   );

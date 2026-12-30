@@ -10,7 +10,7 @@ const tour = {
     question: "Flutter or React Native?",
     options: ["Flutter", "React Native"],
     caption:
-      "Both are in my toolbox. Flutter powered the 100,000-user app at Holler.",
+      "Both are in my toolbox. React Native powered the 100,000-user app at Holler.",
   },
   /** Heading over highlights marked `reveal: 'scratch'`. */
   scratch: {
