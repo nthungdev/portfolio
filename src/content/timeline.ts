@@ -280,14 +280,12 @@ const timeline: TimelineEntry[] = [
       add: [
         "Took ownership of a cross-platform React Native app with more than 100,000 App Store users",
         "Added social sign-in, lifting sign-up rates by 150%",
-        "Raised automated test coverage above 80%",
-        "Built 4 prototype apps in 9 months to test new product ideas",
-        "Primary code reviewer for the team; mentored other engineers",
+        "Primary code reviewer for the team",
       ],
     },
     plain:
       "I took ownership of a mobile app with more than 100,000 App Store users.",
-    stack: ["React Native", "Firebase", "Authentication", "Testing"],
+    stack: ["React Native", "Firebase", "Authentication"],
     links: [],
   },
   {
