@@ -239,7 +239,7 @@ test("/resume links to a PDF hosted on the site", async ({ page, request }) => {
   expect(href).toMatch(/^\/[\w-]+\.pdf$/);
   const res = await request.get(href as string);
   expect(res.status()).toBe(200);
-  expect(res.headers()["content-type"]).toBe("application/pdf");
+  expect(res.headers()["content-type"]).toMatch(/^application\/pdf\b/i);
   expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
